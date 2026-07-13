@@ -44,7 +44,16 @@ export function Match({
     if (state.champion) return []
     return [state.incumbent, state.challenger]
   }, [state.champion, state.incumbent, state.challenger])
-  const { getState, retry } = useTrackPreviews(artist.name, activeTracks)
+  // Prefetch the rest of the queue while the current matchup plays.
+  const upcomingTracks = useMemo(
+    () => (state.champion ? [] : state.queue),
+    [state.champion, state.queue],
+  )
+  const { getState, retry } = useTrackPreviews(
+    artist.name,
+    activeTracks,
+    upcomingTracks,
+  )
 
   function choose(track: Track) {
     stop()
