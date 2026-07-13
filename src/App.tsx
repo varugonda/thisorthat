@@ -45,7 +45,6 @@ export default function App() {
     <Champion
       artist={screen.payload.artist}
       track={screen.track}
-      onReplay={() => setScreen({ name: 'match', payload: screen.payload })}
       onNewArtist={() => setScreen({ name: 'home' })}
     />
   )

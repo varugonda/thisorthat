@@ -49,7 +49,8 @@ app.post('/api/tournaments', async (req, res) => {
       return res.status(404).json({ error: 'Artist not found' })
     }
 
-    const tracks = await enrichTracksWithPreviews(topTracks, artist.name)
+    const seeded = topTracks.slice(0, 10)
+    const tracks = await enrichTracksWithPreviews(seeded, artist.name)
 
     if (tracks.length < 2) {
       return res.status(422).json({

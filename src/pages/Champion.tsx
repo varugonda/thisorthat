@@ -3,11 +3,10 @@ import type { Artist, Track } from '../lib/types'
 type Props = {
   artist: Artist
   track: Track
-  onReplay: () => void
   onNewArtist: () => void
 }
 
-export function Champion({ artist, track, onReplay, onNewArtist }: Props) {
+export function Champion({ artist, track, onNewArtist }: Props) {
   return (
     <section className="champion">
       <div className="champion__glow" aria-hidden="true" />
@@ -33,9 +32,6 @@ export function Champion({ artist, track, onReplay, onNewArtist }: Props) {
         >
           Open in Spotify
         </a>
-        <button type="button" className="champion__btn" onClick={onReplay}>
-          Play again
-        </button>
         <button type="button" className="champion__btn champion__btn--ghost" onClick={onNewArtist}>
           New artist
         </button>
