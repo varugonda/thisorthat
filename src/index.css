@@ -500,8 +500,148 @@ img {
   color: var(--ink);
 }
 
+.champion__btn--share {
+  border-color: transparent;
+  background: var(--ink);
+  color: var(--bg-deep);
+}
+
+.champion__btn--share:hover {
+  background: var(--accent-hot);
+}
+
 .champion__btn--ghost {
   background: transparent;
+}
+
+/* —— Shared result —— */
+.shared {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 1.25rem 3rem;
+  overflow: hidden;
+}
+
+.shared__glow {
+  position: absolute;
+  width: min(70vw, 480px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(30, 215, 96, 0.35), transparent 68%);
+  filter: blur(20px);
+  animation: pulse 3.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.shared__eyebrow {
+  position: relative;
+  margin: 0;
+  color: var(--accent);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.shared__title {
+  position: relative;
+  margin: 0.35rem 0 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 12vw, 5rem);
+  letter-spacing: 0.04em;
+  line-height: 0.95;
+  animation: brandIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.shared__summary {
+  position: relative;
+  margin: 0 0 1.5rem;
+  max-width: 28ch;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.shared__summary strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.shared__art {
+  position: relative;
+  width: min(68vw, 280px);
+  aspect-ratio: 1;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  animation: riseIn 0.6s ease both;
+}
+
+.shared__art img,
+.shared__placeholder {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shared__placeholder {
+  background: var(--bg-lift);
+}
+
+.shared__winner-label {
+  position: relative;
+  margin: 1.35rem 0 0.35rem;
+  color: var(--accent-hot);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.shared__track {
+  position: relative;
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(1.35rem, 4vw, 1.85rem);
+}
+
+.shared__artist {
+  position: relative;
+  margin: 0.4rem 0 1.75rem;
+  color: var(--ink-muted);
+}
+
+.shared__actions {
+  position: relative;
+  display: grid;
+  gap: 0.65rem;
+  width: min(280px, 100%);
+}
+
+.shared__spotify,
+.shared__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 0.9rem 1.1rem;
+  font-weight: 700;
+}
+
+.shared__spotify {
+  background: var(--accent);
+  color: var(--bg-deep);
+}
+
+.shared__btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
 }
 
 @keyframes brandIn {
