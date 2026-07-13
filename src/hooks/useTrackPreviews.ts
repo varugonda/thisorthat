@@ -8,12 +8,30 @@ type PreviewState = {
 }
 
 const TERMINAL_OK = new Set(['ready', 'missing'])
+const warmedUrls = new Set<string>()
+
+/** Start downloading the MP3 so play feels instant once the user taps. */
+function warmAudio(url: string) {
+  if (!url || warmedUrls.has(url)) return
+  warmedUrls.add(url)
+  try {
+    const audio = new Audio()
+    audio.preload = 'auto'
+    audio.src = url
+  } catch {
+    warmedUrls.delete(url)
+  }
+}
 
 /**
- * Resolves preview URLs for the given tracks on demand (cached by track id).
- * Uses an in-flight promise map so React StrictMode remounts don't lose fetches.
+ * Resolves preview URLs on demand (cached by track id).
+ * `priorityTracks` load first; `prefetchTracks` warm the rest in the background.
  */
-export function useTrackPreviews(artistName: string, tracks: Track[]) {
+export function useTrackPreviews(
+  artistName: string,
+  priorityTracks: Track[],
+  prefetchTracks: Track[] = [],
+) {
   const cacheRef = useRef(new Map<string, PreviewState>())
   const inflightRef = useRef(new Map<string, Promise<string | null>>())
   const [, bump] = useState(0)
@@ -27,10 +45,14 @@ export function useTrackPreviews(artistName: string, tracks: Track[]) {
 
   const load = useCallback(
     async (track: Track, opts?: { force?: boolean }) => {
-      if (track.previewUrl) return track.previewUrl
+      if (track.previewUrl) {
+        warmAudio(track.previewUrl)
+        return track.previewUrl
+      }
 
       const existing = cacheRef.current.get(track.id)
       if (!opts?.force && existing && TERMINAL_OK.has(existing.status)) {
+        if (existing.url) warmAudio(existing.url)
         return existing.url
       }
       if (!opts?.force && existing?.status === 'loading') {
@@ -48,6 +70,7 @@ export function useTrackPreviews(artistName: string, tracks: Track[]) {
               url: previewUrl,
               status: previewUrl ? 'ready' : 'missing',
             })
+            if (previewUrl) warmAudio(previewUrl)
             return previewUrl
           })
           .catch(() => {
@@ -67,14 +90,24 @@ export function useTrackPreviews(artistName: string, tracks: Track[]) {
     [artistName],
   )
 
-  const trackKey = tracks.map((t) => t.id).join('|')
+  const priorityKey = priorityTracks.map((t) => t.id).join('|')
+  const prefetchKey = prefetchTracks.map((t) => t.id).join('|')
 
   useEffect(() => {
-    for (const track of tracks) {
+    const seen = new Set<string>()
+    const ordered: Track[] = []
+
+    for (const track of [...priorityTracks, ...prefetchTracks]) {
+      if (seen.has(track.id)) continue
+      seen.add(track.id)
+      ordered.push(track)
+    }
+
+    for (const track of ordered) {
       void load(track)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [artistName, trackKey, load])
+  }, [artistName, priorityKey, prefetchKey, load])
 
   const retry = useCallback(
     (track: Track) => {

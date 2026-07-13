@@ -31,23 +31,36 @@ export async function startTournament(artistId: string): Promise<TournamentPaylo
   return data as TournamentPayload
 }
 
-/** Global queue so mobile (slower) doesn't fire two cold serverless scrapes at once. */
-let previewChain: Promise<unknown> = Promise.resolve()
+/** Cap concurrent preview scrapes so mobile/cold starts stay stable. */
+const PREVIEW_CONCURRENCY = 2
+let previewActive = 0
+const previewWaiters: Array<() => void> = []
 
-function enqueuePreview<T>(task: () => Promise<T>): Promise<T> {
-  const next = previewChain.then(task, task)
-  previewChain = next.then(
-    () => undefined,
-    () => undefined,
-  )
-  return next
+function acquirePreviewSlot(): Promise<void> {
+  if (previewActive < PREVIEW_CONCURRENCY) {
+    previewActive += 1
+    return Promise.resolve()
+  }
+  return new Promise((resolve) => {
+    previewWaiters.push(() => {
+      previewActive += 1
+      resolve()
+    })
+  })
+}
+
+function releasePreviewSlot() {
+  previewActive = Math.max(0, previewActive - 1)
+  const next = previewWaiters.shift()
+  if (next) next()
 }
 
 export async function fetchPreviewUrl(
   trackName: string,
   artistName: string,
 ): Promise<string | null> {
-  return enqueuePreview(async () => {
+  await acquirePreviewSlot()
+  try {
     let lastError: unknown
 
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -73,7 +86,9 @@ export async function fetchPreviewUrl(
     throw lastError instanceof Error
       ? lastError
       : new Error('Failed to fetch preview')
-  })
+  } finally {
+    releasePreviewSlot()
+  }
 }
 
 export type { Track }

@@ -2,16 +2,34 @@ import { useCallback, useEffect, useState } from 'react'
 import { Champion } from './pages/Champion'
 import { Home } from './pages/Home'
 import { Match } from './pages/Match'
+import { SharedResultPage } from './pages/SharedResult'
 import { loadSession, saveSession, type Screen } from './lib/session'
+import {
+  clearSharedResultFromUrl,
+  readSharedResultFromLocation,
+  type SharedResult,
+} from './lib/shareResult'
 import type { TournamentPayload, Track } from './lib/types'
 import type { TournamentState } from './lib/tournament'
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>(() => loadSession())
+  const [sharedResult, setSharedResult] = useState<SharedResult | null>(() =>
+    readSharedResultFromLocation(),
+  )
+  const [screen, setScreen] = useState<Screen>(() =>
+    readSharedResultFromLocation() ? { name: 'home' } : loadSession(),
+  )
 
   useEffect(() => {
+    if (sharedResult) return
     saveSession(screen)
-  }, [screen])
+  }, [screen, sharedResult])
+
+  const dismissShared = useCallback(() => {
+    clearSharedResultFromUrl()
+    setSharedResult(null)
+    setScreen({ name: 'home' })
+  }, [])
 
   const goHome = useCallback(() => {
     setScreen({ name: 'home' })
@@ -34,6 +52,10 @@ export default function App() {
       return { ...prev, tournament }
     })
   }, [])
+
+  if (sharedResult) {
+    return <SharedResultPage result={sharedResult} onPlay={dismissShared} />
+  }
 
   if (screen.name === 'home') {
     return <Home onReady={onReady} />
