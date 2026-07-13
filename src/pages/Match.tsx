@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useDesktopHover } from '../hooks/useDesktopHover'
 import { usePreviewPlayer } from '../hooks/usePreviewPlayer'
 import { useTrackPreviews } from '../hooks/useTrackPreviews'
 import type { Artist, Track } from '../lib/types'
@@ -19,7 +20,8 @@ type Props = {
 
 export function Match({ artist, tracks, onChampion, onQuit }: Props) {
   const [state, setState] = useState<TournamentState>(() => createTournament(tracks))
-  const { playingId, toggle, stop } = usePreviewPlayer()
+  const { playingId, play, pause, toggle, stop } = usePreviewPlayer()
+  const desktopHover = useDesktopHover()
   const [animKey, setAnimKey] = useState(0)
 
   const matchup = getCurrentMatchup(state)
@@ -65,7 +67,12 @@ export function Match({ artist, tracks, onChampion, onQuit }: Props) {
           side="left"
           playing={playingId === left.id}
           previewStatus={leftPreview.status}
+          desktopHover={desktopHover}
           onPlay={() => void toggle(left.id, leftPreview.url)}
+          onHoverStart={() => void play(left.id, leftPreview.url)}
+          onHoverEnd={() => {
+            if (playingId === left.id) pause()
+          }}
           onChoose={() => choose(left)}
         />
         <div className="match__vs" aria-hidden="true">
@@ -77,7 +84,12 @@ export function Match({ artist, tracks, onChampion, onQuit }: Props) {
           side="right"
           playing={playingId === right.id}
           previewStatus={rightPreview.status}
+          desktopHover={desktopHover}
           onPlay={() => void toggle(right.id, rightPreview.url)}
+          onHoverStart={() => void play(right.id, rightPreview.url)}
+          onHoverEnd={() => {
+            if (playingId === right.id) pause()
+          }}
           onChoose={() => choose(right)}
         />
       </div>
@@ -91,7 +103,10 @@ type SideProps = {
   side: 'left' | 'right'
   playing: boolean
   previewStatus: 'idle' | 'loading' | 'ready' | 'missing' | 'error'
+  desktopHover: boolean
   onPlay: () => void
+  onHoverStart: () => void
+  onHoverEnd: () => void
   onChoose: () => void
 }
 
@@ -110,7 +125,10 @@ function TrackSide({
   side,
   playing,
   previewStatus,
+  desktopHover,
   onPlay,
+  onHoverStart,
+  onHoverEnd,
   onChoose,
 }: SideProps) {
   const canPlay = previewStatus === 'ready'
@@ -121,6 +139,12 @@ function TrackSide({
         type="button"
         className="track-side__art"
         onClick={onPlay}
+        onMouseEnter={() => {
+          if (desktopHover && canPlay) onHoverStart()
+        }}
+        onMouseLeave={() => {
+          if (desktopHover) onHoverEnd()
+        }}
         disabled={!canPlay}
         aria-label={`Preview ${track.name}`}
       >
