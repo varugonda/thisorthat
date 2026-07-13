@@ -18,4 +18,18 @@ export async function startTournament(artistId: string): Promise<TournamentPaylo
   return data as TournamentPayload
 }
 
+export async function fetchPreviewUrl(
+  trackName: string,
+  artistName: string,
+): Promise<string | null> {
+  const res = await fetch('/api/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trackName, artistName }),
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error || 'Failed to fetch preview')
+  return (data.previewUrl as string | null) ?? null
+}
+
 export type { Track }
