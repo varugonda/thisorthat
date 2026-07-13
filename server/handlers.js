@@ -1,4 +1,5 @@
 import { searchArtists, getArtistTopTracks, getArtist } from './spotify.js'
+import { dedupeTracks } from './dedupeTracks.js'
 import { findPreviewUrl } from './previews.js'
 
 const MAX_TRACKS = 10
@@ -38,7 +39,7 @@ export async function handleTournaments(req, res) {
       return res.status(404).json({ error: 'Artist not found' })
     }
 
-    const tracks = topTracks.slice(0, MAX_TRACKS)
+    const tracks = dedupeTracks(topTracks).slice(0, MAX_TRACKS)
 
     if (tracks.length < 2) {
       return res.status(422).json({

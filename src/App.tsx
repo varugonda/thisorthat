@@ -1,30 +1,39 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Champion } from './pages/Champion'
 import { Home } from './pages/Home'
 import { Match } from './pages/Match'
+import { loadSession, saveSession, type Screen } from './lib/session'
 import type { TournamentPayload, Track } from './lib/types'
-
-type Screen =
-  | { name: 'home' }
-  | { name: 'match'; payload: TournamentPayload }
-  | { name: 'champion'; payload: TournamentPayload; track: Track }
+import type { TournamentState } from './lib/tournament'
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>({ name: 'home' })
+  const [screen, setScreen] = useState<Screen>(() => loadSession())
+
+  useEffect(() => {
+    saveSession(screen)
+  }, [screen])
+
+  const goHome = useCallback(() => {
+    setScreen({ name: 'home' })
+  }, [])
 
   const onReady = useCallback((payload: TournamentPayload) => {
     setScreen({ name: 'match', payload })
   }, [])
 
-  const onChampion = useCallback(
-    (track: Track) => {
-      setScreen((prev) => {
-        if (prev.name !== 'match') return prev
-        return { name: 'champion', payload: prev.payload, track }
-      })
-    },
-    [],
-  )
+  const onChampion = useCallback((track: Track) => {
+    setScreen((prev) => {
+      if (prev.name !== 'match') return prev
+      return { name: 'champion', payload: prev.payload, track }
+    })
+  }, [])
+
+  const onTournamentChange = useCallback((tournament: TournamentState) => {
+    setScreen((prev) => {
+      if (prev.name !== 'match') return prev
+      return { ...prev, tournament }
+    })
+  }, [])
 
   if (screen.name === 'home') {
     return <Home onReady={onReady} />
@@ -35,8 +44,10 @@ export default function App() {
       <Match
         artist={screen.payload.artist}
         tracks={screen.payload.tracks}
+        initialTournament={screen.tournament}
+        onTournamentChange={onTournamentChange}
         onChampion={onChampion}
-        onQuit={() => setScreen({ name: 'home' })}
+        onQuit={goHome}
       />
     )
   }
@@ -45,7 +56,7 @@ export default function App() {
     <Champion
       artist={screen.payload.artist}
       track={screen.track}
-      onNewArtist={() => setScreen({ name: 'home' })}
+      onNewArtist={goHome}
     />
   )
 }
