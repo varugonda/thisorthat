@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDesktopHover } from '../hooks/useDesktopHover'
 import { usePreviewPlayer } from '../hooks/usePreviewPlayer'
 import { useTrackPreviews } from '../hooks/useTrackPreviews'
@@ -14,15 +14,30 @@ import {
 type Props = {
   artist: Artist
   tracks: Track[]
+  initialTournament?: TournamentState
+  onTournamentChange?: (tournament: TournamentState) => void
   onChampion: (track: Track) => void
   onQuit: () => void
 }
 
-export function Match({ artist, tracks, onChampion, onQuit }: Props) {
-  const [state, setState] = useState<TournamentState>(() => createTournament(tracks))
+export function Match({
+  artist,
+  tracks,
+  initialTournament,
+  onTournamentChange,
+  onChampion,
+  onQuit,
+}: Props) {
+  const [state, setState] = useState<TournamentState>(
+    () => initialTournament ?? createTournament(tracks),
+  )
   const { playingId, play, pause, toggle, stop } = usePreviewPlayer()
   const desktopHover = useDesktopHover()
   const [animKey, setAnimKey] = useState(0)
+
+  useEffect(() => {
+    onTournamentChange?.(state)
+  }, [state, onTournamentChange])
 
   const matchup = getCurrentMatchup(state)
   const activeTracks = useMemo(() => {
