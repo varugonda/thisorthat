@@ -1,5 +1,10 @@
 import { handleArtists } from '../server/handlers.js'
 
+export const config = {
+  runtime: 'nodejs',
+  maxDuration: 10,
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET')
