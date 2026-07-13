@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AuthPage } from './pages/Auth'
 import { Champion } from './pages/Champion'
+import { History } from './pages/History'
 import { Home } from './pages/Home'
 import { Match } from './pages/Match'
 import { SharedResultPage } from './pages/SharedResult'
@@ -35,6 +37,14 @@ export default function App() {
     setScreen({ name: 'home' })
   }, [])
 
+  const goAuth = useCallback(() => {
+    setScreen({ name: 'auth' })
+  }, [])
+
+  const goHistory = useCallback(() => {
+    setScreen({ name: 'history' })
+  }, [])
+
   const onReady = useCallback((payload: TournamentPayload) => {
     setScreen({ name: 'match', payload })
   }, [])
@@ -58,7 +68,15 @@ export default function App() {
   }
 
   if (screen.name === 'home') {
-    return <Home onReady={onReady} />
+    return <Home onReady={onReady} onSignIn={goAuth} onHistory={goHistory} />
+  }
+
+  if (screen.name === 'auth') {
+    return <AuthPage onBack={goHome} onSignedIn={goHome} />
+  }
+
+  if (screen.name === 'history') {
+    return <History onBack={goHome} />
   }
 
   if (screen.name === 'match') {
@@ -79,6 +97,7 @@ export default function App() {
       artist={screen.payload.artist}
       track={screen.track}
       onNewArtist={goHome}
+      onSignIn={goAuth}
     />
   )
 }

@@ -1,17 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { searchArtists, startTournament } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import type { Artist, TournamentPayload } from '../lib/types'
 
 type Props = {
   onReady: (payload: TournamentPayload) => void
+  onSignIn: () => void
+  onHistory: () => void
 }
 
-export function Home({ onReady }: Props) {
+export function Home({ onReady, onSignIn, onHistory }: Props) {
+  const { user, loading: authLoading, signOut, configured } = useAuth()
   const [query, setQuery] = useState('')
   const [artists, setArtists] = useState<Artist[]>([])
   const [searching, setSearching] = useState(false)
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [signingOut, setSigningOut] = useState(false)
 
   useEffect(() => {
     const q = query.trim()
@@ -55,10 +60,47 @@ export function Home({ onReady }: Props) {
     if (artists[0] && !loadingId) void chooseArtist(artists[0])
   }
 
+  async function onSignOut() {
+    setSigningOut(true)
+    try {
+      await signOut()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not sign out')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
   return (
     <section className="home">
       <div className="home__atmosphere" aria-hidden="true" />
       <div className="home__content">
+        {configured && (
+          <div className="home__account">
+            {authLoading ? (
+              <span className="home__account-status">…</span>
+            ) : user ? (
+              <>
+                <button type="button" className="home__account-link" onClick={onHistory}>
+                  My results
+                </button>
+                <button
+                  type="button"
+                  className="home__account-link"
+                  onClick={() => void onSignOut()}
+                  disabled={signingOut}
+                >
+                  {signingOut ? 'Signing out…' : 'Sign out'}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="home__account-link" onClick={onSignIn}>
+                Sign in
+              </button>
+            )}
+          </div>
+        )}
+
         <p className="home__eyebrow">Spotify top tracks</p>
         <h1 className="home__brand">This or That</h1>
         <p className="home__tagline">

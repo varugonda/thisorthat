@@ -1,4 +1,10 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '../lib/auth'
+import {
+  fetchArtistLeaderboard,
+  saveChampionship,
+  type LeaderboardEntry,
+} from '../lib/results'
 import type { Artist, Track } from '../lib/types'
 import { buildSharedResultUrl } from '../lib/shareResult'
 
@@ -6,6 +12,7 @@ type Props = {
   artist: Artist
   track: Track
   onNewArtist: () => void
+  onSignIn: () => void
 }
 
 function shareCopy(artist: Artist, track: Track) {
@@ -29,10 +36,55 @@ async function copyShareText(text: string) {
   document.body.removeChild(area)
 }
 
-export function Champion({ artist, track, onNewArtist }: Props) {
+export function Champion({ artist, track, onNewArtist, onSignIn }: Props) {
+  const { user, configured } = useAuth()
   const [shareStatus, setShareStatus] = useState<'idle' | 'shared' | 'copied' | 'error'>(
     'idle',
   )
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
+  const [boardStatus, setBoardStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+    'idle',
+  )
+
+  const loadLeaderboard = useCallback(async () => {
+    setBoardStatus('loading')
+    try {
+      const rows = await fetchArtistLeaderboard(artist.id)
+      setLeaderboard(rows.slice(0, 5))
+      setBoardStatus('ready')
+    } catch {
+      setBoardStatus('error')
+    }
+  }, [artist.id])
+
+  useEffect(() => {
+    if (!user) {
+      setLeaderboard([])
+      setBoardStatus('idle')
+      setSaveStatus('idle')
+      return
+    }
+
+    let cancelled = false
+    setSaveStatus('saving')
+    void (async () => {
+      try {
+        await saveChampionship({ artist, track })
+        if (cancelled) return
+        setSaveStatus('saved')
+        await loadLeaderboard()
+      } catch {
+        if (cancelled) return
+        setSaveStatus('error')
+        await loadLeaderboard()
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [user, artist, track, loadLeaderboard])
 
   const onShare = useCallback(async () => {
     const text = shareCopy(artist, track)
@@ -92,6 +144,60 @@ export function Champion({ artist, track, onNewArtist }: Props) {
       </div>
 
       <h2 className="champion__track">{track.name}</h2>
+
+      {user && saveStatus === 'saving' && (
+        <p className="champion__save-status">Saving your pick…</p>
+      )}
+      {user && saveStatus === 'saved' && (
+        <p className="champion__save-status">Saved to your results</p>
+      )}
+      {user && saveStatus === 'error' && (
+        <p className="champion__save-status champion__save-status--error">
+          Couldn’t save this result
+        </p>
+      )}
+
+      {configured && !user && (
+        <button type="button" className="champion__cta" onClick={onSignIn}>
+          Sign in to save results &amp; see community picks
+        </button>
+      )}
+
+      {user && (
+        <div className="champion__board">
+          <h3 className="champion__board-title">Community tops</h3>
+          {boardStatus === 'loading' && (
+            <p className="champion__board-status">Loading…</p>
+          )}
+          {boardStatus === 'error' && (
+            <p className="champion__board-status">Couldn’t load community picks</p>
+          )}
+          {boardStatus === 'ready' && leaderboard.length === 0 && (
+            <p className="champion__board-status">You’re the first pick for this artist.</p>
+          )}
+          {boardStatus === 'ready' && leaderboard.length > 0 && (
+            <ol className="champion__board-list">
+              {leaderboard.map((entry) => (
+                <li key={entry.trackId} className="champion__board-row">
+                  <span className="champion__board-art">
+                    {entry.albumArt ? (
+                      <img src={entry.albumArt} alt="" />
+                    ) : (
+                      <span className="champion__board-placeholder" />
+                    )}
+                  </span>
+                  <span className="champion__board-meta">
+                    <span className="champion__board-track">{entry.trackName}</span>
+                    <span className="champion__board-count">
+                      {entry.pickCount} {entry.pickCount === 1 ? 'pick' : 'picks'}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
 
       <div className="champion__actions">
         <button
