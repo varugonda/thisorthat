@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useDesktopHover } from '../hooks/useDesktopHover'
 import { usePreviewPlayer } from '../hooks/usePreviewPlayer'
+import { useTrackPreviews } from '../hooks/useTrackPreviews'
 import type { Artist, Track } from '../lib/types'
 import {
   createTournament,
@@ -18,10 +20,16 @@ type Props = {
 
 export function Match({ artist, tracks, onChampion, onQuit }: Props) {
   const [state, setState] = useState<TournamentState>(() => createTournament(tracks))
-  const { playingId, toggle, stop } = usePreviewPlayer()
+  const { playingId, play, pause, toggle, stop } = usePreviewPlayer()
+  const desktopHover = useDesktopHover()
   const [animKey, setAnimKey] = useState(0)
 
   const matchup = getCurrentMatchup(state)
+  const activeTracks = useMemo(() => {
+    if (state.champion) return []
+    return [state.incumbent, state.challenger]
+  }, [state.champion, state.incumbent, state.challenger])
+  const { getState } = useTrackPreviews(artist.name, activeTracks)
 
   function choose(track: Track) {
     stop()
@@ -40,6 +48,8 @@ export function Match({ artist, tracks, onChampion, onQuit }: Props) {
   }
 
   const { left, right } = matchup
+  const leftPreview = getState(left)
+  const rightPreview = getState(right)
 
   return (
     <section className="match" key={animKey}>
@@ -56,7 +66,13 @@ export function Match({ artist, tracks, onChampion, onQuit }: Props) {
           track={left}
           side="left"
           playing={playingId === left.id}
-          onPlay={() => void toggle(left.id, left.previewUrl)}
+          previewStatus={leftPreview.status}
+          desktopHover={desktopHover}
+          onPlay={() => void toggle(left.id, leftPreview.url)}
+          onHoverStart={() => void play(left.id, leftPreview.url)}
+          onHoverEnd={() => {
+            if (playingId === left.id) pause()
+          }}
           onChoose={() => choose(left)}
         />
         <div className="match__vs" aria-hidden="true">
@@ -67,7 +83,13 @@ export function Match({ artist, tracks, onChampion, onQuit }: Props) {
           track={right}
           side="right"
           playing={playingId === right.id}
-          onPlay={() => void toggle(right.id, right.previewUrl)}
+          previewStatus={rightPreview.status}
+          desktopHover={desktopHover}
+          onPlay={() => void toggle(right.id, rightPreview.url)}
+          onHoverStart={() => void play(right.id, rightPreview.url)}
+          onHoverEnd={() => {
+            if (playingId === right.id) pause()
+          }}
           onChoose={() => choose(right)}
         />
       </div>
@@ -80,21 +102,59 @@ type SideProps = {
   track: Track
   side: 'left' | 'right'
   playing: boolean
+  previewStatus: 'idle' | 'loading' | 'ready' | 'missing' | 'error'
+  desktopHover: boolean
   onPlay: () => void
+  onHoverStart: () => void
+  onHoverEnd: () => void
   onChoose: () => void
 }
 
-function TrackSide({ label, track, side, playing, onPlay, onChoose }: SideProps) {
+function playLabel(
+  status: SideProps['previewStatus'],
+  playing: boolean,
+): string {
+  if (status === 'loading' || status === 'idle') return 'Loading…'
+  if (status === 'missing' || status === 'error') return 'No preview'
+  return playing ? 'Pause' : 'Play'
+}
+
+function TrackSide({
+  label,
+  track,
+  side,
+  playing,
+  previewStatus,
+  desktopHover,
+  onPlay,
+  onHoverStart,
+  onHoverEnd,
+  onChoose,
+}: SideProps) {
+  const canPlay = previewStatus === 'ready'
+
   return (
     <article className={`track-side track-side--${side}`}>
-      <button type="button" className="track-side__art" onClick={onPlay} aria-label={`Preview ${track.name}`}>
+      <button
+        type="button"
+        className="track-side__art"
+        onClick={onPlay}
+        onMouseEnter={() => {
+          if (desktopHover && canPlay) onHoverStart()
+        }}
+        onMouseLeave={() => {
+          if (desktopHover) onHoverEnd()
+        }}
+        disabled={!canPlay}
+        aria-label={`Preview ${track.name}`}
+      >
         {track.albumArt ? (
           <img src={track.albumArt} alt="" />
         ) : (
           <div className="track-side__placeholder" />
         )}
         <span className={`track-side__play ${playing ? 'is-playing' : ''}`}>
-          {track.previewUrl ? (playing ? 'Pause' : 'Play') : 'No preview'}
+          {playLabel(previewStatus, playing)}
         </span>
       </button>
       <h2 className="track-side__title">{track.name}</h2>

@@ -1,6 +1,6 @@
 # This or That
 
-Spotify-based **this or that** progressive web app. Search an artist, hear short previews of their top tracks two at a time, and push winners through single-elimination rounds until a champion is crowned.
+Spotify-based **this or that** progressive web app. Search an artist, hear short previews of their top tracks two at a time, and crown a champion via winner-stays matches.
 
 ## Setup
 
@@ -29,22 +29,29 @@ npm run dev
 
 Vite proxies `/api` to the Express server in development.
 
-## Production
+## Deploy on Vercel
+
+1. Push this repo and [import the project in Vercel](https://vercel.com/new).
+2. Framework preset: **Vite** (build: `npm run build`, output: `dist`).
+3. Add environment variables (Production + Preview):
+   - `SPOTIFY_CLIENT_ID`
+   - `SPOTIFY_CLIENT_SECRET`
+4. Deploy. You’ll get a URL like `your-project.vercel.app`.
+5. In the Spotify Developer Dashboard, no redirect URI is required for Client Credentials.
+
+Optional local Node production (non-Vercel):
 
 ```bash
 npm run build
 npm start
 ```
 
-Express serves the Vite build and API on `PORT` (default `3001`).
-
 ## How it works
 
 1. Search artists via the Spotify Web API (Client Credentials — no user login).
-2. Load that artist’s top tracks.
-3. Resolve ~30s preview URLs with [`spotify-preview-finder`](https://www.npmjs.com/package/spotify-preview-finder) on the server (keeps secrets off the client).
-4. Run king-of-the-hill this-or-that: the winner stays, the next track challenges (max 10 songs).
-5. Repeat until every track has faced the incumbent; the last winner is champion.
+2. Load up to 10 top tracks quickly (previews are **not** fetched up front).
+3. For each matchup, resolve ~30s preview URLs on demand with [`spotify-preview-finder`](https://www.npmjs.com/package/spotify-preview-finder) via `/api/preview` (fits Vercel Hobby timeouts).
+4. Winner stays; the next track challenges until the queue is empty.
 
 ## Scripts
 
@@ -52,8 +59,8 @@ Express serves the Vite build and API on `PORT` (default `3001`).
 |---------|-------------|
 | `npm run dev` | Client + API together |
 | `npm run build` | Typecheck + production client build |
-| `npm start` | Serve built app + API |
+| `npm start` | Serve built app + API (Node) |
 
 ## Stack
 
-Vite, React, TypeScript, `vite-plugin-pwa`, Express, Spotify Web API, `spotify-preview-finder`.
+Vite, React, TypeScript, `vite-plugin-pwa`, Express (local), Vercel serverless `/api` routes, Spotify Web API, `spotify-preview-finder`.

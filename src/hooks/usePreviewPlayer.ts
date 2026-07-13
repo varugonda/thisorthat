@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+/**
+ * Shared preview audio: pause keeps position; switching tracks saves progress.
+ */
 export function usePreviewPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const loadedIdRef = useRef<string | null>(null)
+  const positionsRef = useRef(new Map<string, number>())
   const [playingId, setPlayingId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -9,7 +14,12 @@ export function usePreviewPlayer() {
     audio.preload = 'none'
     audioRef.current = audio
 
-    const onEnded = () => setPlayingId(null)
+    const onEnded = () => {
+      if (loadedIdRef.current) {
+        positionsRef.current.set(loadedIdRef.current, 0)
+      }
+      setPlayingId(null)
+    }
     audio.addEventListener('ended', onEnded)
 
     return () => {
@@ -20,35 +30,65 @@ export function usePreviewPlayer() {
     }
   }, [])
 
+  const pause = useCallback(() => {
+    const audio = audioRef.current
+    if (!audio) return
+
+    if (loadedIdRef.current) {
+      positionsRef.current.set(loadedIdRef.current, audio.currentTime)
+    }
+    audio.pause()
+    setPlayingId(null)
+  }, [])
+
+  /** Hard stop and rewind current track (e.g. when advancing matches). */
   const stop = useCallback(() => {
     const audio = audioRef.current
     if (!audio) return
     audio.pause()
+    if (loadedIdRef.current) {
+      positionsRef.current.set(loadedIdRef.current, 0)
+    }
     audio.currentTime = 0
     setPlayingId(null)
   }, [])
 
-  const toggle = useCallback(
-    async (id: string, previewUrl: string | null) => {
-      const audio = audioRef.current
-      if (!audio || !previewUrl) return
+  const play = useCallback(async (id: string, previewUrl: string | null) => {
+    const audio = audioRef.current
+    if (!audio || !previewUrl) return
 
-      if (playingId === id) {
-        stop()
+    try {
+      if (loadedIdRef.current === id) {
+        setPlayingId(id)
+        await audio.play()
         return
       }
 
-      try {
-        audio.pause()
-        audio.src = previewUrl
-        setPlayingId(id)
-        await audio.play()
-      } catch {
-        setPlayingId(null)
+      if (loadedIdRef.current && !audio.paused) {
+        positionsRef.current.set(loadedIdRef.current, audio.currentTime)
       }
+
+      audio.src = previewUrl
+      loadedIdRef.current = id
+      audio.currentTime = positionsRef.current.get(id) ?? 0
+      setPlayingId(id)
+      await audio.play()
+    } catch {
+      setPlayingId(null)
+    }
+  }, [])
+
+  const toggle = useCallback(
+    async (id: string, previewUrl: string | null) => {
+      if (!previewUrl) return
+      if (playingId === id) {
+        pause()
+        return
+      }
+      await play(id, previewUrl)
     },
-    [playingId, stop],
+    [playingId, pause, play],
   )
 
-  return { playingId, toggle, stop }
+  return { playingId, play, pause, toggle, stop }
 }

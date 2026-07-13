@@ -1,0 +1,17 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "functions": {
+    "api/preview.js": {
+      "maxDuration": 10,
+      "memory": 1024
+    },
+    "api/tournaments.js": {
+      "maxDuration": 10
+    },
+    "api/artists.js": {
+      "maxDuration": 10
+    }
+  }
+}

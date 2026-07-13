@@ -347,6 +347,14 @@ img {
   background: var(--accent);
 }
 
+.track-side__art:disabled {
+  cursor: default;
+}
+
+.track-side__art:disabled .track-side__play:not(.is-playing) {
+  opacity: 0.85;
+}
+
 .track-side__title {
   margin: 0;
   font-size: clamp(1.15rem, 3.5vw, 1.55rem);
