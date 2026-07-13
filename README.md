@@ -43,8 +43,8 @@ Express serves the Vite build and API on `PORT` (default `3001`).
 1. Search artists via the Spotify Web API (Client Credentials — no user login).
 2. Load that artist’s top tracks.
 3. Resolve ~30s preview URLs with [`spotify-preview-finder`](https://www.npmjs.com/package/spotify-preview-finder) on the server (keeps secrets off the client).
-4. Pair tracks for this-or-that matches; odd counts get a bye into the next round.
-5. Repeat until one track remains.
+4. Run king-of-the-hill this-or-that: the winner stays, the next track challenges (max 10 songs).
+5. Repeat until every track has faced the incumbent; the last winner is champion.
 
 ## Scripts
 
