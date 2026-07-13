@@ -29,7 +29,7 @@ export function Match({ artist, tracks, onChampion, onQuit }: Props) {
     if (state.champion) return []
     return [state.incumbent, state.challenger]
   }, [state.champion, state.incumbent, state.challenger])
-  const { getState } = useTrackPreviews(artist.name, activeTracks)
+  const { getState, retry } = useTrackPreviews(artist.name, activeTracks)
 
   function choose(track: Track) {
     stop()
@@ -69,6 +69,7 @@ export function Match({ artist, tracks, onChampion, onQuit }: Props) {
           previewStatus={leftPreview.status}
           desktopHover={desktopHover}
           onPlay={() => void toggle(left.id, leftPreview.url)}
+          onRetry={() => retry(left)}
           onHoverStart={() => void play(left.id, leftPreview.url)}
           onHoverEnd={() => {
             if (playingId === left.id) pause()
@@ -86,6 +87,7 @@ export function Match({ artist, tracks, onChampion, onQuit }: Props) {
           previewStatus={rightPreview.status}
           desktopHover={desktopHover}
           onPlay={() => void toggle(right.id, rightPreview.url)}
+          onRetry={() => retry(right)}
           onHoverStart={() => void play(right.id, rightPreview.url)}
           onHoverEnd={() => {
             if (playingId === right.id) pause()
@@ -105,6 +107,7 @@ type SideProps = {
   previewStatus: 'idle' | 'loading' | 'ready' | 'missing' | 'error'
   desktopHover: boolean
   onPlay: () => void
+  onRetry: () => void
   onHoverStart: () => void
   onHoverEnd: () => void
   onChoose: () => void
@@ -115,7 +118,8 @@ function playLabel(
   playing: boolean,
 ): string {
   if (status === 'loading' || status === 'idle') return 'Loading…'
-  if (status === 'missing' || status === 'error') return 'No preview'
+  if (status === 'error') return 'Tap to retry'
+  if (status === 'missing') return 'No preview'
   return playing ? 'Pause' : 'Play'
 }
 
@@ -127,25 +131,33 @@ function TrackSide({
   previewStatus,
   desktopHover,
   onPlay,
+  onRetry,
   onHoverStart,
   onHoverEnd,
   onChoose,
 }: SideProps) {
   const canPlay = previewStatus === 'ready'
+  const canRetry = previewStatus === 'error'
 
   return (
     <article className={`track-side track-side--${side}`}>
       <button
         type="button"
         className="track-side__art"
-        onClick={onPlay}
+        onClick={() => {
+          if (canRetry) {
+            onRetry()
+            return
+          }
+          onPlay()
+        }}
         onMouseEnter={() => {
           if (desktopHover && canPlay) onHoverStart()
         }}
         onMouseLeave={() => {
           if (desktopHover) onHoverEnd()
         }}
-        disabled={!canPlay}
+        disabled={!canPlay && !canRetry}
         aria-label={`Preview ${track.name}`}
       >
         {track.albumArt ? (

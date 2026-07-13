@@ -7,7 +7,7 @@ type PreviewState = {
   status: 'idle' | 'loading' | 'ready' | 'missing' | 'error'
 }
 
-const TERMINAL = new Set(['ready', 'missing', 'error'])
+const TERMINAL_OK = new Set(['ready', 'missing'])
 
 /**
  * Resolves preview URLs for the given tracks on demand (cached by track id).
@@ -25,19 +25,20 @@ export function useTrackPreviews(artistName: string, tracks: Track[]) {
     return cacheRef.current.get(track.id) ?? { url: null, status: 'idle' }
   }, [])
 
-  const trackKey = tracks.map((t) => t.id).join('|')
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function resolve(track: Track) {
-      if (track.previewUrl) return
+  const load = useCallback(
+    async (track: Track, opts?: { force?: boolean }) => {
+      if (track.previewUrl) return track.previewUrl
 
       const existing = cacheRef.current.get(track.id)
-      if (existing && TERMINAL.has(existing.status)) return
+      if (!opts?.force && existing && TERMINAL_OK.has(existing.status)) {
+        return existing.url
+      }
+      if (!opts?.force && existing?.status === 'loading') {
+        return inflightRef.current.get(track.id) ?? null
+      }
 
       let promise = inflightRef.current.get(track.id)
-      if (!promise) {
+      if (!promise || opts?.force) {
         cacheRef.current.set(track.id, { url: null, status: 'loading' })
         bump((n) => n + 1)
 
@@ -55,25 +56,34 @@ export function useTrackPreviews(artistName: string, tracks: Track[]) {
           })
           .finally(() => {
             inflightRef.current.delete(track.id)
+            bump((n) => n + 1)
           })
 
         inflightRef.current.set(track.id, promise)
       }
 
-      await promise
-      if (!cancelled) bump((n) => n + 1)
-    }
+      return promise
+    },
+    [artistName],
+  )
 
+  const trackKey = tracks.map((t) => t.id).join('|')
+
+  useEffect(() => {
     for (const track of tracks) {
-      void resolve(track)
+      void load(track)
     }
-
-    return () => {
-      cancelled = true
-    }
-    // trackKey captures identity; tracks holds current objects for names.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [artistName, trackKey])
+  }, [artistName, trackKey, load])
 
-  return { getState }
+  const retry = useCallback(
+    (track: Track) => {
+      cacheRef.current.delete(track.id)
+      inflightRef.current.delete(track.id)
+      void load(track, { force: true })
+    },
+    [load],
+  )
+
+  return { getState, retry }
 }
