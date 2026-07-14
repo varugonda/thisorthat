@@ -1065,6 +1065,135 @@ a.profile-row:hover {
   font-size: 0.8rem;
 }
 
+/* —— Community —— */
+.community {
+  min-height: 100dvh;
+  display: grid;
+  place-items: start center;
+  padding: clamp(2rem, 6vw, 4rem) 1.25rem 3rem;
+}
+
+.community__content {
+  width: min(480px, 100%);
+  padding-top: 4vh;
+}
+
+.community__back {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 0.35rem 0;
+  margin-bottom: 1.5rem;
+}
+
+.community__back:hover {
+  color: var(--ink);
+}
+
+.community__eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--accent);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.community__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 12vw, 4.5rem);
+  letter-spacing: 0.04em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.community__tagline {
+  margin: 1rem 0 1.75rem;
+  max-width: 32ch;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.community__status {
+  color: var(--ink-muted);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.community__error {
+  color: var(--danger);
+  margin: 0.75rem 0 0;
+}
+
+.community-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  animation: riseIn 0.4s ease both;
+}
+
+.community-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 0.85rem;
+  align-items: center;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 0.55rem;
+  background: rgba(18, 50, 34, 0.45);
+  color: inherit;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.community-row:hover {
+  background: rgba(30, 215, 96, 0.12);
+  border-color: rgba(30, 215, 96, 0.35);
+  transform: translateY(-1px);
+}
+
+.community-row__art,
+.community-row__placeholder {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-lift);
+}
+
+.community-row__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.community-row__user {
+  display: block;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.community-row__track {
+  display: block;
+  margin-top: 0.12rem;
+  font-size: 0.9rem;
+}
+
+.community-row__sep {
+  color: var(--ink-muted);
+}
+
+.community-row__date {
+  display: block;
+  margin-top: 0.12rem;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
 /* —— Shared result —— */
 .shared {
   position: relative;

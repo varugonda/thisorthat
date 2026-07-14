@@ -144,3 +144,52 @@ export async function fetchArtistPickers(
     }
   })
 }
+
+export type CommunityPick = {
+  userId: string
+  displayName: string
+  artistId: string
+  artistName: string
+  trackId: string
+  trackName: string
+  albumArt: string | null
+  updatedAt: string
+}
+
+/** Recent champion picks across all players (for community browsing). */
+export async function listRecentCommunityPicks(
+  limit = 40,
+): Promise<CommunityPick[]> {
+  if (!supabase) return []
+
+  const { data, error } = await supabase
+    .from('artist_picks')
+    .select(
+      'user_id, artist_id, artist_name, track_id, track_name, album_art, updated_at, profiles(display_name)',
+    )
+    .order('updated_at', { ascending: false })
+    .limit(limit)
+
+  if (error) throw error
+
+  return (data ?? []).map((row) => {
+    const profile = row.profiles as
+      | { display_name: string | null }
+      | { display_name: string | null }[]
+      | null
+    const displayName = Array.isArray(profile)
+      ? profile[0]?.display_name
+      : profile?.display_name
+
+    return {
+      userId: row.user_id as string,
+      displayName: displayName?.trim() || 'Player',
+      artistId: row.artist_id as string,
+      artistName: row.artist_name as string,
+      trackId: row.track_id as string,
+      trackName: row.track_name as string,
+      albumArt: (row.album_art as string | null) ?? null,
+      updatedAt: row.updated_at as string,
+    }
+  })
+}

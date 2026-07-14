@@ -7,6 +7,7 @@ export type Screen =
   | { name: 'home' }
   | { name: 'auth' }
   | { name: 'history' }
+  | { name: 'community' }
   | { name: 'profile'; userId: string }
   | { name: 'match'; payload: TournamentPayload; tournament?: TournamentState }
   | { name: 'champion'; payload: TournamentPayload; track: Track }
@@ -20,10 +21,11 @@ export function loadSession(): Screen {
       return { name: 'home' }
     }
     if (parsed.name === 'home') return { name: 'home' }
-    // Auth / history / profile are ephemeral — don't resume into them.
+    // Auth / history / community / profile are ephemeral — don't resume into them.
     if (
       parsed.name === 'auth' ||
       parsed.name === 'history' ||
+      parsed.name === 'community' ||
       parsed.name === 'profile'
     ) {
       return { name: 'home' }
@@ -51,6 +53,7 @@ export function saveSession(screen: Screen): void {
       screen.name === 'home' ||
       screen.name === 'auth' ||
       screen.name === 'history' ||
+      screen.name === 'community' ||
       screen.name === 'profile'
     ) {
       sessionStorage.removeItem(STORAGE_KEY)

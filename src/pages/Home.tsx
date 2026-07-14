@@ -8,9 +8,16 @@ type Props = {
   onSignIn: () => void
   onHistory: () => void
   onProfile: () => void
+  onCommunity: () => void
 }
 
-export function Home({ onReady, onSignIn, onHistory, onProfile }: Props) {
+export function Home({
+  onReady,
+  onSignIn,
+  onHistory,
+  onProfile,
+  onCommunity,
+}: Props) {
   const { user, loading: authLoading, signOut, configured } = useAuth()
   const [query, setQuery] = useState('')
   const [artists, setArtists] = useState<Artist[]>([])
@@ -84,6 +91,13 @@ export function Home({ onReady, onSignIn, onHistory, onProfile }: Props) {
               <>
                 <button type="button" className="home__account-link" onClick={onProfile}>
                   Profile
+                </button>
+                <button
+                  type="button"
+                  className="home__account-link"
+                  onClick={onCommunity}
+                >
+                  Community
                 </button>
                 <button type="button" className="home__account-link" onClick={onHistory}>
                   My results

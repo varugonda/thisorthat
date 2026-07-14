@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ProfileNav } from './components/ProfileNav'
 import { AuthPage } from './pages/Auth'
 import { Champion } from './pages/Champion'
+import { Community } from './pages/Community'
 import { History } from './pages/History'
 import { Home } from './pages/Home'
 import { Match } from './pages/Match'
@@ -49,6 +50,10 @@ export default function App() {
     setScreen({ name: 'history' })
   }, [])
 
+  const goCommunity = useCallback(() => {
+    setScreen({ name: 'community' })
+  }, [])
+
   const goProfile = useCallback((userId: string) => {
     setScreen({ name: 'profile', userId })
   }, [])
@@ -80,7 +85,8 @@ export default function App() {
     !sharedResult &&
     screen.name !== 'auth' &&
     screen.name !== 'profile' &&
-    screen.name !== 'home'
+    screen.name !== 'home' &&
+    screen.name !== 'community'
 
   let body: ReactNode
 
@@ -93,12 +99,15 @@ export default function App() {
         onSignIn={goAuth}
         onHistory={goHistory}
         onProfile={goOwnProfile}
+        onCommunity={goCommunity}
       />
     )
   } else if (screen.name === 'auth') {
     body = <AuthPage onBack={goHome} onSignedIn={goHome} />
   } else if (screen.name === 'history') {
     body = <History onBack={goHome} />
+  } else if (screen.name === 'community') {
+    body = <Community onBack={goHome} onOpenProfile={goProfile} />
   } else if (screen.name === 'profile') {
     body = <ProfilePage userId={screen.userId} onBack={goHome} />
   } else if (screen.name === 'match') {
