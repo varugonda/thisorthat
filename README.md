@@ -1,6 +1,6 @@
-# This or That
+# Chune or Tune
 
-Spotify-based **this or that** progressive web app. Search an artist, hear short previews of their top tracks two at a time, and crown a champion via winner-stays matches.
+Spotify-based **Chune or Tune** progressive web app. Search an artist, hear short previews of their top tracks two at a time, and crown a champion via winner-stays matches.
 
 Guests can play without an account. Sign in with a username and password to save your results and see community top picks per artist.
 

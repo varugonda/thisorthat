@@ -13,8 +13,8 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg'],
         manifest: {
-          name: 'This or That',
-          short_name: 'ThisOrThat',
+          name: 'Chune or Tune',
+          short_name: 'ChuneOrTune',
           description: 'Pick the better track from your favorite Spotify artist',
           theme_color: '#0a1f14',
           background_color: '#0a1f14',

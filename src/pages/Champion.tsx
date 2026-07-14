@@ -18,7 +18,7 @@ type Props = {
 }
 
 function shareCopy(artist: Artist, track: Track) {
-  return `I compared ${artist.name}'s top tracks on This or That — my champion is ${track.name}`
+  return `I compared ${artist.name}'s top tracks on Chune or Tune — my champion is ${track.name}`
 }
 
 async function copyShareText(text: string) {
@@ -112,7 +112,7 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
       albumArt: track.albumArt,
     })
     const payload: ShareData = {
-      title: 'This or That',
+      title: 'Chune or Tune',
       text,
       url,
     }
