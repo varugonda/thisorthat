@@ -60,7 +60,7 @@ export function Home({ onReady }: Props) {
       <div className="home__atmosphere" aria-hidden="true" />
       <div className="home__content">
         <p className="home__eyebrow">Spotify top tracks</p>
-        <h1 className="home__brand">This or That</h1>
+        <h1 className="home__brand">Chune or Tune</h1>
         <p className="home__tagline">
           Enter an artist. Crown their best track through head-to-head previews.
         </p>

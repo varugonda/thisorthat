@@ -9,7 +9,7 @@ export function SharedResultPage({ result, onPlay }: Props) {
   return (
     <section className="shared">
       <div className="shared__glow" aria-hidden="true" />
-      <p className="shared__eyebrow">This or That</p>
+      <p className="shared__eyebrow">Chune or Tune</p>
       <h1 className="shared__title">Results</h1>
 
       <p className="shared__summary">
@@ -38,7 +38,7 @@ export function SharedResultPage({ result, onPlay }: Props) {
           Open in Spotify
         </a>
         <button type="button" className="shared__btn" onClick={onPlay}>
-          Play This or That
+          Play Chune or Tune
         </button>
       </div>
     </section>
