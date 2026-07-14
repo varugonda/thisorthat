@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDesktopHover } from '../hooks/useDesktopHover'
 import { usePreviewPlayer } from '../hooks/usePreviewPlayer'
 import { useTrackPreviews } from '../hooks/useTrackPreviews'
+import { newTournamentId, saveMatchChoice } from '../lib/choices'
 import type { Artist, Track } from '../lib/types'
 import {
   createTournament,
@@ -31,6 +32,7 @@ export function Match({
   const [state, setState] = useState<TournamentState>(
     () => initialTournament ?? createTournament(tracks),
   )
+  const tournamentIdRef = useRef(newTournamentId())
   const { playingId, play, pause, toggle, stop } = usePreviewPlayer()
   const desktopHover = useDesktopHover()
   const [animKey, setAnimKey] = useState(0)
@@ -56,6 +58,25 @@ export function Match({
   )
 
   function choose(track: Track) {
+    const current = getCurrentMatchup(state)
+    if (!current) return
+
+    const matchIndex = state.matchIndex
+    const left = current.left
+    const right = current.right
+
+    // Fire-and-forget; do not block the match UX.
+    void saveMatchChoice({
+      tournamentId: tournamentIdRef.current,
+      artist,
+      matchIndex,
+      left,
+      right,
+      chosen: track,
+    }).catch(() => {
+      // Storage is best-effort until we surface errors in UI.
+    })
+
     stop()
     setAnimKey((k) => k + 1)
     setState((prev) => {

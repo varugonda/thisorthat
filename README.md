@@ -8,7 +8,7 @@ Guests can play without an account. Sign in with a username and password to save
 
 1. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
 2. Create a project in [Supabase](https://supabase.com/dashboard).
-3. In the Supabase SQL editor, run the migration in [`supabase/migrations/20260713160000_accounts_results_leaderboards.sql`](supabase/migrations/20260713160000_accounts_results_leaderboards.sql).
+3. In the Supabase SQL editor, run the migrations in [`supabase/migrations/`](supabase/migrations/) (start with `20260713160000_accounts_results_leaderboards.sql`, then later numbered files in order).
 4. In Supabase **Authentication → Providers → Email**:
    - Enable **Email**
    - Turn **on** “Allow new users to sign up” (required — accounts use usernames under the hood via the Email provider)

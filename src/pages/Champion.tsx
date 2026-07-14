@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/auth'
+import { fetchArtistPickers, type ArtistPicker } from '../lib/profiles'
 import {
   fetchArtistLeaderboard,
   saveChampionship,
@@ -13,6 +14,7 @@ type Props = {
   track: Track
   onNewArtist: () => void
   onSignIn: () => void
+  onOpenProfile: (userId: string) => void
 }
 
 function shareCopy(artist: Artist, track: Track) {
@@ -36,22 +38,37 @@ async function copyShareText(text: string) {
   document.body.removeChild(area)
 }
 
-export function Champion({ artist, track, onNewArtist, onSignIn }: Props) {
+export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }: Props) {
   const { user, configured } = useAuth()
   const [shareStatus, setShareStatus] = useState<'idle' | 'shared' | 'copied' | 'error'>(
     'idle',
   )
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
+  const [pickers, setPickers] = useState<ArtistPicker[]>([])
   const [boardStatus, setBoardStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
     'idle',
   )
 
+  const pickersByTrack = useMemo(() => {
+    const map = new Map<string, ArtistPicker[]>()
+    for (const picker of pickers) {
+      const list = map.get(picker.trackId) ?? []
+      list.push(picker)
+      map.set(picker.trackId, list)
+    }
+    return map
+  }, [pickers])
+
   const loadLeaderboard = useCallback(async () => {
     setBoardStatus('loading')
     try {
-      const rows = await fetchArtistLeaderboard(artist.id)
+      const [rows, nextPickers] = await Promise.all([
+        fetchArtistLeaderboard(artist.id),
+        fetchArtistPickers(artist.id),
+      ])
       setLeaderboard(rows.slice(0, 5))
+      setPickers(nextPickers)
       setBoardStatus('ready')
     } catch {
       setBoardStatus('error')
@@ -177,23 +194,42 @@ export function Champion({ artist, track, onNewArtist, onSignIn }: Props) {
           )}
           {boardStatus === 'ready' && leaderboard.length > 0 && (
             <ol className="champion__board-list">
-              {leaderboard.map((entry) => (
-                <li key={entry.trackId} className="champion__board-row">
-                  <span className="champion__board-art">
-                    {entry.albumArt ? (
-                      <img src={entry.albumArt} alt="" />
-                    ) : (
-                      <span className="champion__board-placeholder" />
-                    )}
-                  </span>
-                  <span className="champion__board-meta">
-                    <span className="champion__board-track">{entry.trackName}</span>
-                    <span className="champion__board-count">
-                      {entry.pickCount} {entry.pickCount === 1 ? 'pick' : 'picks'}
+              {leaderboard.map((entry) => {
+                const trackPickers = (pickersByTrack.get(entry.trackId) ?? []).slice(0, 4)
+                return (
+                  <li key={entry.trackId} className="champion__board-row">
+                    <span className="champion__board-art">
+                      {entry.albumArt ? (
+                        <img src={entry.albumArt} alt="" />
+                      ) : (
+                        <span className="champion__board-placeholder" />
+                      )}
                     </span>
-                  </span>
-                </li>
-              ))}
+                    <span className="champion__board-meta">
+                      <span className="champion__board-track">{entry.trackName}</span>
+                      <span className="champion__board-count">
+                        {entry.pickCount} {entry.pickCount === 1 ? 'pick' : 'picks'}
+                      </span>
+                      {trackPickers.length > 0 && (
+                        <span className="champion__board-pickers">
+                          {trackPickers.map((picker, index) => (
+                            <span key={picker.userId}>
+                              {index > 0 && ', '}
+                              <button
+                                type="button"
+                                className="champion__board-user"
+                                onClick={() => onOpenProfile(picker.userId)}
+                              >
+                                {picker.displayName}
+                              </button>
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                )
+              })}
             </ol>
           )}
         </div>

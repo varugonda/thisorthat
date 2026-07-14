@@ -639,6 +639,27 @@ img {
   font-size: 0.75rem;
 }
 
+.champion__board-pickers {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.champion__board-user {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+}
+
+.champion__board-user:hover {
+  text-decoration: underline;
+}
+
 /* —— Auth —— */
 .auth,
 .history {
@@ -827,6 +848,217 @@ a.history-row:hover {
 
 .history-row__artist,
 .history-row__date {
+  display: block;
+  margin-top: 0.12rem;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+/* —— Global profile nav —— */
+.profile-nav {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 40;
+  border: 1px solid rgba(30, 215, 96, 0.35);
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  background: rgba(6, 20, 14, 0.82);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+}
+
+.profile-nav:hover {
+  background: rgba(30, 215, 96, 0.16);
+}
+
+/* —— Profile —— */
+.profile {
+  min-height: 100dvh;
+  display: grid;
+  place-items: start center;
+  padding: clamp(2rem, 6vw, 4rem) 1.25rem 3rem;
+}
+
+.profile__content {
+  width: min(480px, 100%);
+  padding-top: 4vh;
+}
+
+.profile__back {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 0.35rem 0;
+  margin-bottom: 1.5rem;
+}
+
+.profile__back:hover {
+  color: var(--ink);
+}
+
+.profile__eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--accent);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.profile__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.35rem;
+}
+
+.profile__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 12vw, 4.5rem);
+  letter-spacing: 0.04em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.profile__edit-link {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0;
+}
+
+.profile__edit-link:hover {
+  text-decoration: underline;
+}
+
+.profile__meta {
+  margin: 0 0 1.75rem;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.profile__section-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-hot);
+}
+
+.profile__status {
+  color: var(--ink-muted);
+  margin: 0.5rem 0;
+  line-height: 1.45;
+}
+
+.profile__error {
+  color: var(--danger);
+  margin: 0.75rem 0 0;
+}
+
+.profile__edit {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.profile__input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1rem 1.25rem;
+  background: rgba(6, 20, 14, 0.65);
+  color: var(--ink);
+  outline: none;
+}
+
+.profile__input:focus {
+  border-color: rgba(30, 215, 96, 0.55);
+  box-shadow: 0 0 0 4px rgba(30, 215, 96, 0.15);
+}
+
+.profile__edit-actions {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.profile__btn {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.7rem 1rem;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.profile__btn--primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--bg-deep);
+}
+
+.profile__btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.profile-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  animation: riseIn 0.4s ease both;
+}
+
+.profile-row {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 0.85rem;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 14px;
+  padding: 0.55rem;
+  background: rgba(18, 50, 34, 0.45);
+  transition: background 0.2s, transform 0.2s;
+}
+
+a.profile-row:hover {
+  background: rgba(30, 215, 96, 0.12);
+  transform: translateY(-1px);
+}
+
+.profile-row__art,
+.profile-row__placeholder {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-lift);
+}
+
+.profile-row__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-row__track {
+  display: block;
+  font-weight: 700;
+}
+
+.profile-row__artist {
   display: block;
   margin-top: 0.12rem;
   color: var(--ink-muted);

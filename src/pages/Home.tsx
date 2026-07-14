@@ -7,9 +7,10 @@ type Props = {
   onReady: (payload: TournamentPayload) => void
   onSignIn: () => void
   onHistory: () => void
+  onProfile: () => void
 }
 
-export function Home({ onReady, onSignIn, onHistory }: Props) {
+export function Home({ onReady, onSignIn, onHistory, onProfile }: Props) {
   const { user, loading: authLoading, signOut, configured } = useAuth()
   const [query, setQuery] = useState('')
   const [artists, setArtists] = useState<Artist[]>([])
@@ -81,6 +82,9 @@ export function Home({ onReady, onSignIn, onHistory }: Props) {
               <span className="home__account-status">…</span>
             ) : user ? (
               <>
+                <button type="button" className="home__account-link" onClick={onProfile}>
+                  Profile
+                </button>
                 <button type="button" className="home__account-link" onClick={onHistory}>
                   My results
                 </button>
