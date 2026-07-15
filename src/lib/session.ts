@@ -5,6 +5,10 @@ const STORAGE_KEY = 'thisorthat:session'
 
 export type Screen =
   | { name: 'home' }
+  | { name: 'auth' }
+  | { name: 'history' }
+  | { name: 'community' }
+  | { name: 'profile'; userId: string }
   | { name: 'match'; payload: TournamentPayload; tournament?: TournamentState }
   | { name: 'champion'; payload: TournamentPayload; track: Track }
 
@@ -17,6 +21,15 @@ export function loadSession(): Screen {
       return { name: 'home' }
     }
     if (parsed.name === 'home') return { name: 'home' }
+    // Auth / history / community / profile are ephemeral — don't resume into them.
+    if (
+      parsed.name === 'auth' ||
+      parsed.name === 'history' ||
+      parsed.name === 'community' ||
+      parsed.name === 'profile'
+    ) {
+      return { name: 'home' }
+    }
     if (parsed.name === 'match' && parsed.payload?.artist && parsed.payload?.tracks) {
       return parsed
     }
@@ -36,7 +49,13 @@ export function loadSession(): Screen {
 
 export function saveSession(screen: Screen): void {
   try {
-    if (screen.name === 'home') {
+    if (
+      screen.name === 'home' ||
+      screen.name === 'auth' ||
+      screen.name === 'history' ||
+      screen.name === 'community' ||
+      screen.name === 'profile'
+    ) {
       sessionStorage.removeItem(STORAGE_KEY)
       return
     }

@@ -17,8 +17,18 @@ export type TournamentState = {
   champion: Track | null
 }
 
+/** Fisher–Yates shuffle (copy). */
+function shuffleTracks(tracks: Track[]): Track[] {
+  const next = tracks.slice()
+  for (let i = next.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[next[i], next[j]] = [next[j], next[i]]
+  }
+  return next
+}
+
 export function createTournament(tracks: Track[]): TournamentState {
-  const seeds = tracks.slice(0, MAX_TOURNAMENT_TRACKS)
+  const seeds = shuffleTracks(tracks.slice(0, MAX_TOURNAMENT_TRACKS))
   if (seeds.length < 2) {
     throw new Error('Need at least 2 tracks')
   }
