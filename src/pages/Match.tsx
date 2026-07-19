@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDesktopHover } from '../hooks/useDesktopHover'
 import { usePreviewPlayer } from '../hooks/usePreviewPlayer'
 import { useTrackPreviews } from '../hooks/useTrackPreviews'
+import { useAuth } from '../lib/auth'
 import { newTournamentId, saveMatchChoice } from '../lib/choices'
 import { MAX_TOURNAMENT_TRACKS } from '../lib/tournament'
 import type { TournamentPayload, Track } from '../lib/types'
@@ -51,6 +52,7 @@ export function Match({
   )
   const tournamentIdRef = useRef(newTournamentId())
   const context = useMemo(() => choiceContext(payload), [payload])
+  const { user } = useAuth()
   const { playingId, volume, setVolume, play, pause, toggle, stop } =
     usePreviewPlayer()
   const desktopHover = useDesktopHover()
@@ -113,7 +115,9 @@ export function Match({
 
   return (
     <section className="match" key={animKey}>
-      <header className="match__header">
+      <header
+        className={`match__header${user ? ' match__header--with-profile' : ''}`}
+      >
         <button type="button" className="match__back" onClick={onQuit}>
           ← {payload.title}
         </button>

@@ -90,6 +90,6 @@ export function pickWinner(state: TournamentState, winner: Track): TournamentSta
 export function progressLabel(state: TournamentState): string {
   if (state.champion) return 'Champion'
   const total = Math.max(state.totalMatches, 1)
-  const match = Math.min(state.matchIndex + 1, total)
-  return `Match ${match}/${total}`
+  const round = Math.min(state.matchIndex + 1, total)
+  return `Round ${round} of ${total}`
 }

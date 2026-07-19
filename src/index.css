@@ -434,6 +434,11 @@ img {
   flex-shrink: 0;
 }
 
+.match__header--with-profile {
+  /* Clear the fixed Profile control (top/right: 1rem + pill width). */
+  padding-right: 6.75rem;
+}
+
 .match__back {
   border: 0;
   background: transparent;
