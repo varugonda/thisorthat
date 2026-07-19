@@ -6,19 +6,22 @@ import {
   saveChampionship,
   type LeaderboardEntry,
 } from '../lib/results'
-import type { Artist, Track } from '../lib/types'
+import type { TournamentPayload, Track } from '../lib/types'
 import { buildSharedResultUrl } from '../lib/shareResult'
 
 type Props = {
-  artist: Artist
+  payload: TournamentPayload
   track: Track
   onNewArtist: () => void
   onSignIn: () => void
   onOpenProfile: (userId: string) => void
 }
 
-function shareCopy(artist: Artist, track: Track) {
-  return `I compared ${artist.name}'s top tracks on Chune or Tune — my champion is ${track.name}`
+function shareCopy(payload: TournamentPayload, track: Track) {
+  if (payload.mode === 'playlist') {
+    return `I compared songs from “${payload.title}” on Chune or Tune — my champion is ${track.name}`
+  }
+  return `I compared ${payload.title}'s top tracks on Chune or Tune — my champion is ${track.name}`
 }
 
 async function copyShareText(text: string) {
@@ -38,8 +41,15 @@ async function copyShareText(text: string) {
   document.body.removeChild(area)
 }
 
-export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }: Props) {
+export function Champion({
+  payload,
+  track,
+  onNewArtist,
+  onSignIn,
+  onOpenProfile,
+}: Props) {
   const { user, configured } = useAuth()
+  const isArtist = payload.mode === 'artist' && payload.artist
   const [shareStatus, setShareStatus] = useState<'idle' | 'shared' | 'copied' | 'error'>(
     'idle',
   )
@@ -61,11 +71,12 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
   }, [pickers])
 
   const loadLeaderboard = useCallback(async () => {
+    if (!payload.artist) return
     setBoardStatus('loading')
     try {
       const [rows, nextPickers] = await Promise.all([
-        fetchArtistLeaderboard(artist.id),
-        fetchArtistPickers(artist.id),
+        fetchArtistLeaderboard(payload.artist.id),
+        fetchArtistPickers(payload.artist.id),
       ])
       setLeaderboard(rows.slice(0, 5))
       setPickers(nextPickers)
@@ -73,7 +84,7 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
     } catch {
       setBoardStatus('error')
     }
-  }, [artist.id])
+  }, [payload.artist])
 
   useEffect(() => {
     if (!user) {
@@ -87,31 +98,42 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
     setSaveStatus('saving')
     void (async () => {
       try {
-        await saveChampionship({ artist, track })
+        const context =
+          payload.mode === 'playlist' && payload.playlist
+            ? {
+                id: `playlist:${payload.playlist.id}`,
+                name: payload.playlist.name,
+              }
+            : {
+                id: payload.artist!.id,
+                name: payload.artist!.name,
+              }
+        await saveChampionship({ context, track })
         if (cancelled) return
         setSaveStatus('saved')
-        await loadLeaderboard()
+        if (isArtist) await loadLeaderboard()
+        else setBoardStatus('idle')
       } catch {
         if (cancelled) return
         setSaveStatus('error')
-        await loadLeaderboard()
+        if (isArtist) await loadLeaderboard()
       }
     })()
 
     return () => {
       cancelled = true
     }
-  }, [user, artist, track, loadLeaderboard])
+  }, [user, payload, track, isArtist, loadLeaderboard])
 
   const onShare = useCallback(async () => {
-    const text = shareCopy(artist, track)
+    const text = shareCopy(payload, track)
     const url = buildSharedResultUrl({
-      artistName: artist.name,
+      artistName: payload.title,
       trackName: track.name,
       spotifyUrl: track.spotifyUrl,
       albumArt: track.albumArt,
     })
-    const payload: ShareData = {
+    const sharePayload: ShareData = {
       title: 'Chune or Tune',
       text,
       url,
@@ -119,7 +141,7 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
 
     try {
       if (typeof navigator.share === 'function') {
-        await navigator.share(payload)
+        await navigator.share(sharePayload)
         setShareStatus('shared')
         return
       }
@@ -135,7 +157,7 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
         setShareStatus('error')
       }
     }
-  }, [artist, track])
+  }, [payload, track])
 
   const shareLabel =
     shareStatus === 'copied'
@@ -149,7 +171,7 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
   return (
     <section className="champion">
       <div className="champion__glow" aria-hidden="true" />
-      <p className="champion__eyebrow">{artist.name}</p>
+      <p className="champion__eyebrow">{payload.title}</p>
       <h1 className="champion__title">Champion</h1>
 
       <div className="champion__art">
@@ -161,6 +183,7 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
       </div>
 
       <h2 className="champion__track">{track.name}</h2>
+      {track.artistName && <p className="champion__artist">{track.artistName}</p>}
 
       {user && saveStatus === 'saving' && (
         <p className="champion__save-status">Saving your pick…</p>
@@ -180,7 +203,7 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
         </button>
       )}
 
-      {user && (
+      {user && isArtist && (
         <div className="champion__board">
           <h3 className="champion__board-title">Community tops</h3>
           {boardStatus === 'loading' && (
@@ -252,7 +275,7 @@ export function Champion({ artist, track, onNewArtist, onSignIn, onOpenProfile }
           Open in Spotify
         </a>
         <button type="button" className="champion__btn champion__btn--ghost" onClick={onNewArtist}>
-          New artist
+          {payload.mode === 'playlist' ? 'Back home' : 'New artist'}
         </button>
       </div>
     </section>

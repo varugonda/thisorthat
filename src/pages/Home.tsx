@@ -1,28 +1,34 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { searchArtists, startTournament } from '../lib/api'
+import { loadPlaylistTournament, searchArtists, startTournament } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import type { Artist, TournamentPayload } from '../lib/types'
 
 type Props = {
   onReady: (payload: TournamentPayload) => void
+  onPlaylistReady: (payload: TournamentPayload) => void
   onSignIn: () => void
   onHistory: () => void
   onProfile: () => void
   onCommunity: () => void
+  playlistLinkError?: string | null
 }
 
 export function Home({
   onReady,
+  onPlaylistReady,
   onSignIn,
   onHistory,
   onProfile,
   onCommunity,
+  playlistLinkError = null,
 }: Props) {
   const { user, loading: authLoading, signOut, configured } = useAuth()
   const [query, setQuery] = useState('')
   const [artists, setArtists] = useState<Artist[]>([])
   const [searching, setSearching] = useState(false)
   const [loadingId, setLoadingId] = useState<string | null>(null)
+  const [playlistUrl, setPlaylistUrl] = useState('')
+  const [playlistLoading, setPlaylistLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
 
@@ -65,7 +71,23 @@ export function Home({
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (artists[0] && !loadingId) void chooseArtist(artists[0])
+    if (artists[0] && !loadingId && !playlistLoading) void chooseArtist(artists[0])
+  }
+
+  async function onPlaylistSubmit(e: FormEvent) {
+    e.preventDefault()
+    const url = playlistUrl.trim()
+    if (!url || playlistLoading || loadingId) return
+    setPlaylistLoading(true)
+    setError(null)
+    try {
+      const payload = await loadPlaylistTournament(url)
+      onPlaylistReady(payload)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load playlist')
+    } finally {
+      setPlaylistLoading(false)
+    }
   }
 
   async function onSignOut() {
@@ -78,6 +100,8 @@ export function Home({
       setSigningOut(false)
     }
   }
+
+  const busy = Boolean(loadingId) || playlistLoading
 
   return (
     <section className="home">
@@ -137,12 +161,43 @@ export function Home({
             placeholder="Search an artist…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            disabled={Boolean(loadingId)}
+            disabled={busy}
           />
         </form>
 
-        {error && <p className="home__error">{error}</p>}
+        {user && (
+          <form className="home__playlist" onSubmit={(e) => void onPlaylistSubmit(e)}>
+            <p className="home__playlist-label">Or paste a public Spotify playlist</p>
+            <div className="home__playlist-row">
+              <label className="sr-only" htmlFor="playlist-url">
+                Spotify playlist URL
+              </label>
+              <input
+                id="playlist-url"
+                className="home__input"
+                type="url"
+                autoComplete="off"
+                placeholder="https://open.spotify.com/playlist/…"
+                value={playlistUrl}
+                onChange={(e) => setPlaylistUrl(e.target.value)}
+                disabled={busy}
+              />
+              <button
+                type="submit"
+                className="home__playlist-submit"
+                disabled={busy || !playlistUrl.trim()}
+              >
+                {playlistLoading ? 'Loading…' : 'Load'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {(error || playlistLinkError) && (
+          <p className="home__error">{error || playlistLinkError}</p>
+        )}
         {searching && <p className="home__status">Searching…</p>}
+        {playlistLoading && <p className="home__status">Loading playlist…</p>}
 
         {artists.length > 0 && (
           <ul className="artist-list">
@@ -152,7 +207,7 @@ export function Home({
                   type="button"
                   className="artist-row"
                   onClick={() => void chooseArtist(artist)}
-                  disabled={Boolean(loadingId)}
+                  disabled={busy}
                 >
                   <span className="artist-row__art">
                     {artist.image ? (

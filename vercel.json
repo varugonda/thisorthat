@@ -10,6 +10,9 @@
     "api/tournaments.js": {
       "maxDuration": 10
     },
+    "api/playlists.js": {
+      "maxDuration": 30
+    },
     "api/artists.js": {
       "maxDuration": 10
     }

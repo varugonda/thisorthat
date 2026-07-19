@@ -28,7 +28,41 @@ export async function startTournament(artistId: string): Promise<TournamentPaylo
   })
   const data = await readJson(res)
   if (!res.ok) throw new Error(String(data.error || 'Failed to start tournament'))
-  return data as TournamentPayload
+  return normalizePayload(data)
+}
+
+export async function loadPlaylistTournament(url: string): Promise<TournamentPayload> {
+  const res = await fetch('/api/playlists', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  })
+  const data = await readJson(res)
+  if (!res.ok) throw new Error(String(data.error || 'Failed to load playlist'))
+  return normalizePayload(data)
+}
+
+function normalizePayload(data: Record<string, unknown>): TournamentPayload {
+  const mode = data.mode === 'playlist' ? 'playlist' : 'artist'
+  if (mode === 'playlist') {
+    return {
+      mode: 'playlist',
+      title: String(data.title || ''),
+      image: (data.image as string | null) ?? null,
+      playlist: data.playlist as TournamentPayload['playlist'],
+      tracks: data.tracks as TournamentPayload['tracks'],
+      sharedId: data.sharedId as string | undefined,
+    }
+  }
+
+  const artist = data.artist as TournamentPayload['artist']
+  return {
+    mode: 'artist',
+    title: String(data.title || artist?.name || ''),
+    image: (data.image as string | null) ?? artist?.image ?? null,
+    artist,
+    tracks: data.tracks as TournamentPayload['tracks'],
+  }
 }
 
 /** Cap concurrent preview scrapes so mobile/cold starts stay stable. */

@@ -1,5 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+const VOLUME_KEY = 'thisorthat:preview_volume'
+const DEFAULT_VOLUME = 0.8
+
+function readStoredVolume(): number {
+  try {
+    const raw = localStorage.getItem(VOLUME_KEY)
+    if (raw == null) return DEFAULT_VOLUME
+    const n = Number(raw)
+    if (!Number.isFinite(n)) return DEFAULT_VOLUME
+    return Math.min(1, Math.max(0, n))
+  } catch {
+    return DEFAULT_VOLUME
+  }
+}
+
 /**
  * Shared preview audio: pause keeps position; switching tracks saves progress.
  */
@@ -8,10 +23,12 @@ export function usePreviewPlayer() {
   const loadedIdRef = useRef<string | null>(null)
   const positionsRef = useRef(new Map<string, number>())
   const [playingId, setPlayingId] = useState<string | null>(null)
+  const [volume, setVolumeState] = useState(readStoredVolume)
 
   useEffect(() => {
     const audio = new Audio()
     audio.preload = 'none'
+    audio.volume = readStoredVolume()
     audioRef.current = audio
 
     const onEnded = () => {
@@ -27,6 +44,18 @@ export function usePreviewPlayer() {
       audio.pause()
       audio.src = ''
       audioRef.current = null
+    }
+  }, [])
+
+  const setVolume = useCallback((next: number) => {
+    const clamped = Math.min(1, Math.max(0, next))
+    setVolumeState(clamped)
+    const audio = audioRef.current
+    if (audio) audio.volume = clamped
+    try {
+      localStorage.setItem(VOLUME_KEY, String(clamped))
+    } catch {
+      // ignore quota / private mode
     }
   }, [])
 
@@ -90,5 +119,5 @@ export function usePreviewPlayer() {
     [playingId, pause, play],
   )
 
-  return { playingId, play, pause, toggle, stop }
+  return { playingId, volume, setVolume, play, pause, toggle, stop }
 }

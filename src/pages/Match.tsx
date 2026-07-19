@@ -3,7 +3,8 @@ import { useDesktopHover } from '../hooks/useDesktopHover'
 import { usePreviewPlayer } from '../hooks/usePreviewPlayer'
 import { useTrackPreviews } from '../hooks/useTrackPreviews'
 import { newTournamentId, saveMatchChoice } from '../lib/choices'
-import type { Artist, Track } from '../lib/types'
+import { MAX_TOURNAMENT_TRACKS } from '../lib/tournament'
+import type { TournamentPayload, Track } from '../lib/types'
 import {
   createTournament,
   getCurrentMatchup,
@@ -13,27 +14,45 @@ import {
 } from '../lib/tournament'
 
 type Props = {
-  artist: Artist
-  tracks: Track[]
+  payload: TournamentPayload
   initialTournament?: TournamentState
   onTournamentChange?: (tournament: TournamentState) => void
   onChampion: (track: Track) => void
   onQuit: () => void
 }
 
+function choiceContext(payload: TournamentPayload) {
+  if (payload.mode === 'playlist' && payload.playlist) {
+    return {
+      id: `playlist:${payload.playlist.id}`,
+      name: payload.playlist.name,
+    }
+  }
+  return {
+    id: payload.artist!.id,
+    name: payload.artist!.name,
+  }
+}
+
 export function Match({
-  artist,
-  tracks,
+  payload,
   initialTournament,
   onTournamentChange,
   onChampion,
   onQuit,
 }: Props) {
   const [state, setState] = useState<TournamentState>(
-    () => initialTournament ?? createTournament(tracks),
+    () =>
+      initialTournament ??
+      createTournament(
+        payload.tracks,
+        payload.mode === 'artist' ? { maxTracks: MAX_TOURNAMENT_TRACKS } : undefined,
+      ),
   )
   const tournamentIdRef = useRef(newTournamentId())
-  const { playingId, play, pause, toggle, stop } = usePreviewPlayer()
+  const context = useMemo(() => choiceContext(payload), [payload])
+  const { playingId, volume, setVolume, play, pause, toggle, stop } =
+    usePreviewPlayer()
   const desktopHover = useDesktopHover()
   const [animKey, setAnimKey] = useState(0)
 
@@ -46,13 +65,12 @@ export function Match({
     if (state.champion) return []
     return [state.incumbent, state.challenger]
   }, [state.champion, state.incumbent, state.challenger])
-  // Prefetch the rest of the queue while the current matchup plays.
   const upcomingTracks = useMemo(
     () => (state.champion ? [] : state.queue),
     [state.champion, state.queue],
   )
   const { getState, retry } = useTrackPreviews(
-    artist.name,
+    payload.title,
     activeTracks,
     upcomingTracks,
   )
@@ -65,17 +83,14 @@ export function Match({
     const left = current.left
     const right = current.right
 
-    // Fire-and-forget; do not block the match UX.
     void saveMatchChoice({
       tournamentId: tournamentIdRef.current,
-      artist,
+      context,
       matchIndex,
       left,
       right,
       chosen: track,
-    }).catch(() => {
-      // Storage is best-effort until we surface errors in UI.
-    })
+    }).catch(() => {})
 
     stop()
     setAnimKey((k) => k + 1)
@@ -100,10 +115,30 @@ export function Match({
     <section className="match" key={animKey}>
       <header className="match__header">
         <button type="button" className="match__back" onClick={onQuit}>
-          ← {artist.name}
+          ← {payload.title}
         </button>
         <p className="match__progress">{progressLabel(state)}</p>
       </header>
+
+      <div className="match__volume">
+        <label className="match__volume-label" htmlFor="match-volume">
+          Volume
+        </label>
+        <input
+          id="match-volume"
+          className="match__volume-slider"
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(volume * 100)}
+          onChange={(e) => setVolume(Number(e.target.value) / 100)}
+          aria-valuetext={`${Math.round(volume * 100)}%`}
+        />
+        <span className="match__volume-value" aria-hidden="true">
+          {Math.round(volume * 100)}%
+        </span>
+      </div>
 
       <div className="match__stage">
         <TrackSide
@@ -215,6 +250,9 @@ function TrackSide({
         </span>
       </button>
       <h2 className="track-side__title">{track.name}</h2>
+      {track.artistName && (
+        <p className="track-side__artist">{track.artistName}</p>
+      )}
       <button type="button" className="track-side__pick" onClick={onChoose}>
         {label}
       </button>

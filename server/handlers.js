@@ -1,4 +1,11 @@
-import { searchArtists, getArtistTopTracks, getArtist } from './spotify.js'
+import {
+  searchArtists,
+  getArtistTopTracks,
+  getArtist,
+  parsePlaylistId,
+  getPlaylist,
+  getPlaylistTracks,
+} from './spotify.js'
 import { dedupeTracks } from './dedupeTracks.js'
 import { findPreviewUrl } from './previews.js'
 
@@ -48,6 +55,9 @@ export async function handleTournaments(req, res) {
     }
 
     res.status(200).json({
+      mode: 'artist',
+      title: artist.name,
+      image: artist.images?.[0]?.url || null,
       artist: {
         id: artist.id,
         name: artist.name,
@@ -58,6 +68,49 @@ export async function handleTournaments(req, res) {
   } catch (err) {
     console.error('Tournament start failed:', err)
     res.status(500).json({ error: err.message || 'Failed to start tournament' })
+  }
+}
+
+export async function handlePlaylists(req, res) {
+  const url = String(req.body?.url || '').trim()
+  if (!url) {
+    return res.status(400).json({ error: 'url is required' })
+  }
+
+  const playlistId = parsePlaylistId(url)
+  if (!playlistId) {
+    return res.status(400).json({ error: 'Could not parse a Spotify playlist URL or id' })
+  }
+
+  try {
+    const [playlist, tracks] = await Promise.all([
+      getPlaylist(playlistId),
+      getPlaylistTracks(playlistId),
+    ])
+
+    const unique = dedupeTracks(tracks)
+
+    if (unique.length < 2) {
+      return res.status(422).json({
+        error: 'Not enough playable tracks in this playlist (need at least 2)',
+      })
+    }
+
+    res.status(200).json({
+      mode: 'playlist',
+      title: playlist.name,
+      image: playlist.image,
+      playlist,
+      tracks: unique,
+    })
+  } catch (err) {
+    console.error('Playlist load failed:', err)
+    const status = err?.statusCode === 404 ? 404 : 500
+    const message =
+      err?.statusCode === 404
+        ? 'Playlist not found or not public'
+        : err.message || 'Failed to load playlist'
+    res.status(status).json({ error: message })
   }
 }
 

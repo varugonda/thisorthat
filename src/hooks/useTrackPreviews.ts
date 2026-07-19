@@ -64,7 +64,7 @@ export function useTrackPreviews(
         cacheRef.current.set(track.id, { url: null, status: 'loading' })
         bump((n) => n + 1)
 
-        promise = fetchPreviewUrl(track.name, artistName)
+        promise = fetchPreviewUrl(track.name, track.artistName || artistName)
           .then((previewUrl) => {
             cacheRef.current.set(track.id, {
               url: previewUrl,

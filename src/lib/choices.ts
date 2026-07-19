@@ -1,11 +1,16 @@
-import type { Artist, Track } from './types'
+import type { Track } from './types'
 import { supabase } from './supabase'
 
 const GUEST_ID_KEY = 'thisorthat:guest_id'
 
+export type ChoiceContext = {
+  id: string
+  name: string
+}
+
 export type MatchChoiceInput = {
   tournamentId: string
-  artist: Artist
+  context: ChoiceContext
   matchIndex: number
   left: Track
   right: Track
@@ -46,8 +51,8 @@ export async function saveMatchChoice(input: MatchChoiceInput): Promise<boolean>
 
   const base = {
     tournament_id: input.tournamentId,
-    artist_id: input.artist.id,
-    artist_name: input.artist.name,
+    artist_id: input.context.id,
+    artist_name: input.context.name,
     match_index: input.matchIndex,
     left_track_id: input.left.id,
     left_track_name: input.left.name,

@@ -1,4 +1,4 @@
-import type { Artist, Track } from './types'
+import type { Track } from './types'
 import { supabase } from './supabase'
 
 export type SavedResult = {
@@ -21,7 +21,7 @@ export type LeaderboardEntry = {
 }
 
 type ChampionshipInput = {
-  artist: Artist
+  context: { id: string; name: string }
   track: Track
 }
 
@@ -43,7 +43,7 @@ function releaseSaveSlot(key: string): void {
 
 /** Persist a champion for the signed-in user. Guests: no-op. */
 export async function saveChampionship({
-  artist,
+  context,
   track,
 }: ChampionshipInput): Promise<boolean> {
   if (!supabase) return false
@@ -54,14 +54,14 @@ export async function saveChampionship({
   if (!session?.user) return false
 
   const userId = session.user.id
-  const dedupeKey = `${userId}:${artist.id}:${track.id}`
+  const dedupeKey = `${userId}:${context.id}:${track.id}`
   if (!claimSaveSlot(dedupeKey)) return true
 
   const row = {
     user_id: userId,
-    artist_id: artist.id,
+    artist_id: context.id,
     track_id: track.id,
-    artist_name: artist.name,
+    artist_name: context.name,
     track_name: track.name,
     album_art: track.albumArt,
     spotify_url: track.spotifyUrl,

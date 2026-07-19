@@ -17,6 +17,11 @@ export type TournamentState = {
   champion: Track | null
 }
 
+export type CreateTournamentOptions = {
+  /** When set, only the first N tracks are used after shuffle. Omit for uncapped. */
+  maxTracks?: number
+}
+
 /** Fisher–Yates shuffle (copy). */
 function shuffleTracks(tracks: Track[]): Track[] {
   const next = tracks.slice()
@@ -27,8 +32,13 @@ function shuffleTracks(tracks: Track[]): Track[] {
   return next
 }
 
-export function createTournament(tracks: Track[]): TournamentState {
-  const seeds = shuffleTracks(tracks.slice(0, MAX_TOURNAMENT_TRACKS))
+export function createTournament(
+  tracks: Track[],
+  options: CreateTournamentOptions = {},
+): TournamentState {
+  const capped =
+    options.maxTracks != null ? tracks.slice(0, options.maxTracks) : tracks.slice()
+  const seeds = shuffleTracks(capped)
   if (seeds.length < 2) {
     throw new Error('Need at least 2 tracks')
   }

@@ -9,8 +9,36 @@ export type Screen =
   | { name: 'history' }
   | { name: 'community' }
   | { name: 'profile'; userId: string }
+  | { name: 'playlistLobby'; payload: TournamentPayload }
   | { name: 'match'; payload: TournamentPayload; tournament?: TournamentState }
   | { name: 'champion'; payload: TournamentPayload; track: Track }
+
+function isValidPayload(payload: unknown): payload is TournamentPayload {
+  if (!payload || typeof payload !== 'object') return false
+  const p = payload as TournamentPayload
+  if (!Array.isArray(p.tracks) || p.tracks.length < 2) return false
+  if (p.mode === 'playlist') return Boolean(p.playlist)
+  if (p.mode === 'artist') return Boolean(p.artist)
+  // Legacy sessions before mode existed
+  return Boolean(p.artist)
+}
+
+function normalizePayload(payload: TournamentPayload): TournamentPayload {
+  if (payload.mode === 'artist' || payload.mode === 'playlist') return payload
+  if (payload.playlist) {
+    return {
+      ...payload,
+      mode: 'playlist',
+      title: payload.title || payload.playlist.name,
+    }
+  }
+  return {
+    ...payload,
+    mode: 'artist',
+    title: payload.title || payload.artist?.name || '',
+    image: payload.image ?? payload.artist?.image ?? null,
+  }
+}
 
 export function loadSession(): Screen {
   try {
@@ -30,16 +58,27 @@ export function loadSession(): Screen {
     ) {
       return { name: 'home' }
     }
-    if (parsed.name === 'match' && parsed.payload?.artist && parsed.payload?.tracks) {
-      return parsed
+    if (parsed.name === 'playlistLobby' && isValidPayload(parsed.payload)) {
+      return {
+        name: 'playlistLobby',
+        payload: normalizePayload(parsed.payload),
+      }
+    }
+    if (parsed.name === 'match' && isValidPayload(parsed.payload)) {
+      return {
+        ...parsed,
+        payload: normalizePayload(parsed.payload),
+      }
     }
     if (
       parsed.name === 'champion' &&
-      parsed.payload?.artist &&
-      parsed.payload?.tracks &&
+      isValidPayload(parsed.payload) &&
       parsed.track
     ) {
-      return parsed
+      return {
+        ...parsed,
+        payload: normalizePayload(parsed.payload),
+      }
     }
   } catch {
     // ignore corrupt storage
