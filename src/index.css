@@ -440,7 +440,7 @@ img {
 
 .match__header--with-profile {
   /* Clear the fixed Profile control (top/right: 1rem + pill width). */
-  padding-right: 6.75rem;
+  padding-right: 7.5rem;
 }
 
 .match__back {
@@ -461,6 +461,9 @@ img {
   text-transform: uppercase;
   color: var(--accent-hot);
   font-weight: 700;
+  text-align: right;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .match__volume {
@@ -1652,7 +1655,13 @@ a.profile-row:hover {
   }
 
   .match__header {
-    padding: 1rem 1.25rem;
+    /* Only restore vertical padding — keep --with-profile's padding-right. */
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  .match__header--with-profile {
+    padding-right: 7.5rem;
   }
 
   .match__volume {
