@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ProfileNav } from './components/ProfileNav'
 import { AuthPage } from './pages/Auth'
 import { Champion } from './pages/Champion'
@@ -41,18 +41,54 @@ export default function App() {
       ? { name: 'home' }
       : loadSession(),
   )
+  const [, setNavStack] = useState<Screen[]>([])
+  const screenRef = useRef(screen)
+  screenRef.current = screen
 
   useEffect(() => {
     if (sharedResult) return
     saveSession(screen)
   }, [screen, sharedResult])
 
+  /** Push the current screen and navigate forward. */
+  const navigate = useCallback((next: Screen) => {
+    setNavStack((stack) => [...stack, screenRef.current])
+    setScreen(next)
+  }, [])
+
+  /** Update the current screen without pushing history (in-place). */
+  const replaceScreen = useCallback((next: Screen) => {
+    setScreen(next)
+  }, [])
+
+  /** Reset to a screen and clear history (deep links, quit-to-home). */
+  const resetTo = useCallback((next: Screen) => {
+    setNavStack([])
+    setScreen(next)
+  }, [])
+
+  const goBack = useCallback(() => {
+    setNavStack((stack) => {
+      if (stack.length === 0) {
+        setScreen({ name: 'home' })
+        return stack
+      }
+      const prev = stack[stack.length - 1]!
+      setScreen(prev)
+      return stack.slice(0, -1)
+    })
+  }, [])
+
+  const goHome = useCallback(() => {
+    resetTo({ name: 'home' })
+  }, [resetTo])
+
   useEffect(() => {
     if (sharedResult || !pendingPlaylistId || authLoading) return
 
     if (!user) {
       setPtBusy(false)
-      setScreen({ name: 'auth' })
+      resetTo({ name: 'auth' })
       return
     }
 
@@ -65,7 +101,7 @@ export default function App() {
         if (cancelled) return
         clearPlaylistTournamentFromUrl()
         setPendingPlaylistId(null)
-        setScreen({ name: 'playlistLobby', payload })
+        resetTo({ name: 'playlistLobby', payload })
       })
       .catch((err) => {
         if (cancelled) return
@@ -74,7 +110,7 @@ export default function App() {
         setPtError(
           err instanceof Error ? err.message : 'Could not open playlist tournament',
         )
-        setScreen({ name: 'home' })
+        resetTo({ name: 'home' })
       })
       .finally(() => {
         if (!cancelled) setPtBusy(false)
@@ -83,53 +119,57 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [authLoading, pendingPlaylistId, sharedResult, user])
+  }, [authLoading, pendingPlaylistId, resetTo, sharedResult, user])
 
   const dismissShared = useCallback(() => {
     clearSharedResultFromUrl()
     setSharedResult(null)
-    setScreen({ name: 'home' })
-  }, [])
-
-  const goHome = useCallback(() => {
-    setScreen({ name: 'home' })
-  }, [])
+    resetTo({ name: 'home' })
+  }, [resetTo])
 
   const goAuth = useCallback(() => {
-    setScreen({ name: 'auth' })
-  }, [])
+    navigate({ name: 'auth' })
+  }, [navigate])
 
   const goHistory = useCallback(() => {
-    setScreen({ name: 'history' })
-  }, [])
+    navigate({ name: 'history' })
+  }, [navigate])
 
   const goCommunity = useCallback(() => {
-    setScreen({ name: 'community' })
-  }, [])
+    navigate({ name: 'community' })
+  }, [navigate])
 
-  const goProfile = useCallback((userId: string) => {
-    setScreen({ name: 'profile', userId })
-  }, [])
+  const goProfile = useCallback(
+    (userId: string) => {
+      navigate({ name: 'profile', userId })
+    },
+    [navigate],
+  )
 
   const goOwnProfile = useCallback(() => {
     if (!user) return
-    setScreen({ name: 'profile', userId: user.id })
-  }, [user])
+    navigate({ name: 'profile', userId: user.id })
+  }, [navigate, user])
 
-  const onReady = useCallback((payload: TournamentPayload) => {
-    setScreen({ name: 'match', payload })
-  }, [])
+  const onReady = useCallback(
+    (payload: TournamentPayload) => {
+      navigate({ name: 'match', payload })
+    },
+    [navigate],
+  )
 
-  const onPlaylistReady = useCallback((payload: TournamentPayload) => {
-    setScreen({ name: 'playlistLobby', payload })
-  }, [])
+  const onPlaylistReady = useCallback(
+    (payload: TournamentPayload) => {
+      navigate({ name: 'playlistLobby', payload })
+    },
+    [navigate],
+  )
 
   const onPlayPlaylist = useCallback(() => {
-    setScreen((prev) => {
-      if (prev.name !== 'playlistLobby') return prev
-      return { name: 'match', payload: prev.payload }
-    })
-  }, [])
+    const prev = screenRef.current
+    if (prev.name !== 'playlistLobby') return
+    navigate({ name: 'match', payload: prev.payload })
+  }, [navigate])
 
   const onSharedPlaylistId = useCallback((id: string) => {
     setScreen((prev) => {
@@ -146,21 +186,24 @@ export default function App() {
       clearPlaylistTournamentFromUrl()
       setPendingPlaylistId(null)
       setPtBusy(false)
+      goHome()
+      return
     }
-    setScreen({ name: 'home' })
-  }, [pendingPlaylistId])
+    goBack()
+  }, [goBack, goHome, pendingPlaylistId])
 
   const onSignedIn = useCallback(() => {
     if (pendingPlaylistId) return
-    setScreen({ name: 'home' })
-  }, [pendingPlaylistId])
+    goBack()
+  }, [goBack, pendingPlaylistId])
 
   const onChampion = useCallback((track: Track) => {
-    setScreen((prev) => {
-      if (prev.name !== 'match') return prev
-      return { name: 'champion', payload: prev.payload, track }
-    })
-  }, [])
+    const prev = screenRef.current
+    if (prev.name !== 'match') return
+    // Replace match with champion so Back from profile still works,
+    // but quitting the flow via "New artist" clears history.
+    replaceScreen({ name: 'champion', payload: prev.payload, track })
+  }, [replaceScreen])
 
   const onTournamentChange = useCallback((tournament: TournamentState) => {
     setScreen((prev) => {
@@ -206,24 +249,24 @@ export default function App() {
   } else if (screen.name === 'auth') {
     body = <AuthPage onBack={onAuthBack} onSignedIn={onSignedIn} />
   } else if (screen.name === 'history') {
-    body = <History onBack={goHome} />
+    body = <History onBack={goBack} />
   } else if (screen.name === 'community') {
     body = (
       <Community
-        onBack={goHome}
+        onBack={goBack}
         onOpenProfile={goProfile}
         onOpenTournament={onPlaylistReady}
         onSignIn={goAuth}
       />
     )
   } else if (screen.name === 'profile') {
-    body = <ProfilePage userId={screen.userId} onBack={goHome} />
+    body = <ProfilePage userId={screen.userId} onBack={goBack} />
   } else if (screen.name === 'playlistLobby') {
     body = (
       <PlaylistLobby
         payload={screen.payload}
         onPlay={onPlayPlaylist}
-        onBack={goHome}
+        onBack={goBack}
         onSharedId={onSharedPlaylistId}
       />
     )
@@ -234,7 +277,7 @@ export default function App() {
         initialTournament={screen.tournament}
         onTournamentChange={onTournamentChange}
         onChampion={onChampion}
-        onQuit={goHome}
+        onQuit={goBack}
       />
     )
   } else {
