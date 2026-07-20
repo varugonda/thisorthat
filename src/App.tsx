@@ -208,7 +208,14 @@ export default function App() {
   } else if (screen.name === 'history') {
     body = <History onBack={goHome} />
   } else if (screen.name === 'community') {
-    body = <Community onBack={goHome} onOpenProfile={goProfile} />
+    body = (
+      <Community
+        onBack={goHome}
+        onOpenProfile={goProfile}
+        onOpenTournament={onPlaylistReady}
+        onSignIn={goAuth}
+      />
+    )
   } else if (screen.name === 'profile') {
     body = <ProfilePage userId={screen.userId} onBack={goHome} />
   } else if (screen.name === 'playlistLobby') {

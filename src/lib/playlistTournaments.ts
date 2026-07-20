@@ -105,3 +105,55 @@ export async function fetchSharedPlaylistTournament(
     sharedId: data.id as string,
   }
 }
+
+export type CommunityPlaylistTournament = {
+  id: string
+  playlistName: string
+  playlistImage: string | null
+  creatorId: string
+  creatorName: string
+  createdAt: string
+}
+
+/** Recent shared playlist tournaments for the community feed. */
+export async function listRecentPlaylistTournaments(
+  limit = 30,
+): Promise<CommunityPlaylistTournament[]> {
+  if (!supabase) return []
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+  if (!session?.user) {
+    throw new Error('Sign in to browse playlist tournaments')
+  }
+
+  const { data, error } = await supabase
+    .from('playlist_tournaments')
+    .select(
+      'id, playlist_name, playlist_image, created_at, created_by, profiles(display_name)',
+    )
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (error) throw error
+
+  return (data ?? []).map((row) => {
+    const profile = row.profiles as
+      | { display_name: string | null }
+      | { display_name: string | null }[]
+      | null
+    const displayName = Array.isArray(profile)
+      ? profile[0]?.display_name
+      : profile?.display_name
+
+    return {
+      id: row.id as string,
+      playlistName: row.playlist_name as string,
+      playlistImage: (row.playlist_image as string | null) ?? null,
+      creatorId: row.created_by as string,
+      creatorName: displayName?.trim() || 'Player',
+      createdAt: row.created_at as string,
+    }
+  })
+}

@@ -156,7 +156,37 @@ export type CommunityPick = {
   updatedAt: string
 }
 
-/** Recent champion picks across all players (for community browsing). */
+function mapCommunityPick(row: {
+  user_id: unknown
+  artist_id: unknown
+  artist_name: unknown
+  track_id: unknown
+  track_name: unknown
+  album_art: unknown
+  updated_at: unknown
+  profiles: unknown
+}): CommunityPick {
+  const profile = row.profiles as
+    | { display_name: string | null }
+    | { display_name: string | null }[]
+    | null
+  const displayName = Array.isArray(profile)
+    ? profile[0]?.display_name
+    : profile?.display_name
+
+  return {
+    userId: row.user_id as string,
+    displayName: displayName?.trim() || 'Player',
+    artistId: row.artist_id as string,
+    artistName: row.artist_name as string,
+    trackId: row.track_id as string,
+    trackName: row.track_name as string,
+    albumArt: (row.album_art as string | null) ?? null,
+    updatedAt: row.updated_at as string,
+  }
+}
+
+/** Recent artist champion picks (excludes playlist-based crowns). */
 export async function listRecentCommunityPicks(
   limit = 40,
 ): Promise<CommunityPick[]> {
@@ -167,29 +197,31 @@ export async function listRecentCommunityPicks(
     .select(
       'user_id, artist_id, artist_name, track_id, track_name, album_art, updated_at, profiles(display_name)',
     )
+    .not('artist_id', 'like', 'playlist:%')
     .order('updated_at', { ascending: false })
     .limit(limit)
 
   if (error) throw error
 
-  return (data ?? []).map((row) => {
-    const profile = row.profiles as
-      | { display_name: string | null }
-      | { display_name: string | null }[]
-      | null
-    const displayName = Array.isArray(profile)
-      ? profile[0]?.display_name
-      : profile?.display_name
+  return (data ?? []).map(mapCommunityPick)
+}
 
-    return {
-      userId: row.user_id as string,
-      displayName: displayName?.trim() || 'Player',
-      artistId: row.artist_id as string,
-      artistName: row.artist_name as string,
-      trackId: row.track_id as string,
-      trackName: row.track_name as string,
-      albumArt: (row.album_art as string | null) ?? null,
-      updatedAt: row.updated_at as string,
-    }
-  })
+/** Recent playlist tournament crowns for the community Tournaments section. */
+export async function listRecentPlaylistPicks(
+  limit = 40,
+): Promise<CommunityPick[]> {
+  if (!supabase) return []
+
+  const { data, error } = await supabase
+    .from('artist_picks')
+    .select(
+      'user_id, artist_id, artist_name, track_id, track_name, album_art, updated_at, profiles(display_name)',
+    )
+    .like('artist_id', 'playlist:%')
+    .order('updated_at', { ascending: false })
+    .limit(limit)
+
+  if (error) throw error
+
+  return (data ?? []).map(mapCommunityPick)
 }
