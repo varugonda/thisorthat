@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { getNormalizedGain, warmNormalizedGain } from '../lib/loudness'
 
 const VOLUME_KEY = 'thisorthat:preview_volume'
 const DEFAULT_VOLUME = 0.8
@@ -17,19 +18,51 @@ function readStoredVolume(): number {
 
 /**
  * Shared preview audio: pause keeps position; switching tracks saves progress.
+ * Per-track loudness is normalized so A/B matchups sound comparable.
  */
 export function usePreviewPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const gainNodeRef = useRef<GainNode | null>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
   const loadedIdRef = useRef<string | null>(null)
+  const loadedUrlRef = useRef<string | null>(null)
   const positionsRef = useRef(new Map<string, number>())
+  const userVolumeRef = useRef(readStoredVolume())
+  const normGainRef = useRef(1)
   const [playingId, setPlayingId] = useState<string | null>(null)
   const [volume, setVolumeState] = useState(readStoredVolume)
+
+  const applyOutputGain = useCallback(() => {
+    const node = gainNodeRef.current
+    if (!node) return
+    // Allow boost above 1 so quiet previews can match louder ones.
+    node.gain.value = Math.max(0, userVolumeRef.current * normGainRef.current)
+  }, [])
 
   useEffect(() => {
     const audio = new Audio()
     audio.preload = 'none'
-    audio.volume = readStoredVolume()
+    audio.crossOrigin = 'anonymous'
+    // Output level is controlled by the GainNode (user volume × loudness norm).
+    audio.volume = 1
     audioRef.current = audio
+
+    let ctx: AudioContext | null = null
+    let source: MediaElementAudioSourceNode | null = null
+    try {
+      ctx = new AudioContext()
+      const gain = ctx.createGain()
+      gain.gain.value = userVolumeRef.current
+      source = ctx.createMediaElementSource(audio)
+      source.connect(gain)
+      gain.connect(ctx.destination)
+      audioCtxRef.current = ctx
+      gainNodeRef.current = gain
+    } catch {
+      // Web Audio unavailable — fall back to element volume only.
+      audio.volume = userVolumeRef.current
+      audio.crossOrigin = null
+    }
 
     const onEnded = () => {
       if (loadedIdRef.current) {
@@ -44,20 +77,56 @@ export function usePreviewPlayer() {
       audio.pause()
       audio.src = ''
       audioRef.current = null
+      gainNodeRef.current = null
+      try {
+        source?.disconnect()
+      } catch {
+        // ignore
+      }
+      void ctx?.close().catch(() => {})
+      audioCtxRef.current = null
     }
   }, [])
 
-  const setVolume = useCallback((next: number) => {
-    const clamped = Math.min(1, Math.max(0, next))
-    setVolumeState(clamped)
-    const audio = audioRef.current
-    if (audio) audio.volume = clamped
-    try {
-      localStorage.setItem(VOLUME_KEY, String(clamped))
-    } catch {
-      // ignore quota / private mode
+  const setVolume = useCallback(
+    (next: number) => {
+      const clamped = Math.min(1, Math.max(0, next))
+      userVolumeRef.current = clamped
+      setVolumeState(clamped)
+      if (gainNodeRef.current) {
+        applyOutputGain()
+      } else if (audioRef.current) {
+        audioRef.current.volume = clamped
+      }
+      try {
+        localStorage.setItem(VOLUME_KEY, String(clamped))
+      } catch {
+        // ignore quota / private mode
+      }
+    },
+    [applyOutputGain],
+  )
+
+  const ensureAudioContextRunning = useCallback(async () => {
+    const ctx = audioCtxRef.current
+    if (ctx && ctx.state === 'suspended') {
+      await ctx.resume().catch(() => {})
     }
   }, [])
+
+  const applyNormForUrl = useCallback(
+    async (url: string) => {
+      warmNormalizedGain(url)
+      const gain = await getNormalizedGain(url)
+      // Ignore stale results if the user already switched tracks.
+      if (loadedUrlRef.current !== url) return
+      normGainRef.current = gain
+      if (gainNodeRef.current) {
+        applyOutputGain()
+      }
+    },
+    [applyOutputGain],
+  )
 
   const pause = useCallback(() => {
     const audio = audioRef.current
@@ -82,30 +151,43 @@ export function usePreviewPlayer() {
     setPlayingId(null)
   }, [])
 
-  const play = useCallback(async (id: string, previewUrl: string | null) => {
-    const audio = audioRef.current
-    if (!audio || !previewUrl) return
+  const play = useCallback(
+    async (id: string, previewUrl: string | null) => {
+      const audio = audioRef.current
+      if (!audio || !previewUrl) return
 
-    try {
-      if (loadedIdRef.current === id) {
+      try {
+        await ensureAudioContextRunning()
+
+        if (loadedIdRef.current === id) {
+          setPlayingId(id)
+          await audio.play()
+          void applyNormForUrl(previewUrl)
+          return
+        }
+
+        if (loadedIdRef.current && !audio.paused) {
+          positionsRef.current.set(loadedIdRef.current, audio.currentTime)
+        }
+
+        // Reset to unity norm until measurement finishes for the new track.
+        normGainRef.current = 1
+        if (gainNodeRef.current) applyOutputGain()
+        else audio.volume = userVolumeRef.current
+
+        audio.src = previewUrl
+        loadedIdRef.current = id
+        loadedUrlRef.current = previewUrl
+        audio.currentTime = positionsRef.current.get(id) ?? 0
         setPlayingId(id)
         await audio.play()
-        return
+        void applyNormForUrl(previewUrl)
+      } catch {
+        setPlayingId(null)
       }
-
-      if (loadedIdRef.current && !audio.paused) {
-        positionsRef.current.set(loadedIdRef.current, audio.currentTime)
-      }
-
-      audio.src = previewUrl
-      loadedIdRef.current = id
-      audio.currentTime = positionsRef.current.get(id) ?? 0
-      setPlayingId(id)
-      await audio.play()
-    } catch {
-      setPlayingId(null)
-    }
-  }, [])
+    },
+    [applyNormForUrl, applyOutputGain, ensureAudioContextRunning],
+  )
 
   const toggle = useCallback(
     async (id: string, previewUrl: string | null) => {

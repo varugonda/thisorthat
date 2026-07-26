@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchPreviewUrl } from '../lib/api'
+import { warmNormalizedGain } from '../lib/loudness'
 import type { Track } from '../lib/types'
 
 type PreviewState = {
@@ -16,11 +17,14 @@ function warmAudio(url: string) {
   warmedUrls.add(url)
   try {
     const audio = new Audio()
+    audio.crossOrigin = 'anonymous'
     audio.preload = 'auto'
     audio.src = url
   } catch {
     warmedUrls.delete(url)
   }
+  // Measure loudness in parallel so A/B levels match when playback starts.
+  warmNormalizedGain(url)
 }
 
 /**
